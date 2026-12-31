@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Evaluation System - Evaluation Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #f5f7fa;
+            --secondary-color: #ffffff;
+            --surface-color: #ffffff;
+            --accent-color: #2196f3;
+            --accent-light: #e3f2fd;
+            --success-color: #4caf50;
+            --warning-color: #ff9800;
+            --danger-color: #f44336;
+            --text-primary: #212121;
+            --text-secondary: #757575;
+            --text-disabled: #bdbdbd;
+            --border-color: #e0e0e0;
+            --shadow-light: rgba(0, 0, 0, 0.08);
+            --shadow-medium: rgba(0, 0, 0, 0.12);
+            --shadow-strong: rgba(0, 0, 0, 0.16);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            font-family: 'Roboto', 'Segoe UI', sans-serif;
+            font-weight: 400;
+        }
+
+        .navbar {
+            background: var(--surface-color) !important;
+            box-shadow: 0 2px 4px var(--shadow-light);
+            border-bottom: none;
+        }
+
+        .card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow-light);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 16px var(--shadow-medium);
+            transform: translateY(-2px);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--accent-light) 0%, rgba(33, 150, 243, 0.05) 100%);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .task-card {
+            margin-bottom: 1rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 8px;
+        }
+
+        .task-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--shadow-medium);
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 16px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-queued { background: var(--text-disabled); color: white; }
+        .status-running { 
+            background: var(--accent-color);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        .status-running::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shimmer 2s infinite;
+        }
+        .status-completed { background: var(--success-color); color: white; }
+        .status-failed { background: var(--danger-color); color: white; }
+        .status-cancelled { background: var(--warning-color); color: white; }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .progress-container {
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            height: 6px;
+        }
+
+        .progress-bar-custom {
+            background: linear-gradient(90deg, var(--accent-color), #1976d2);
+            height: 100%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 4px;
+        }
+
+        .screenshot-thumbnail {
+            max-width: 60px;
+            max-height: 60px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .screenshot-thumbnail:hover {
+            transform: scale(1.1);
+        }
+
+        .auto-refresh-indicator {
+            color: var(--accent-color);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .real-time-update {
+            animation: highlightMaterial 1s ease-in-out;
+        }
+
+        @keyframes highlightMaterial {
+            0% { background-color: var(--accent-light); }
+            100% { background-color: transparent; }
+        }
+
+        /* Phase 1 Day 2: Enhanced Material CSS for Live Progress and Screenshots */
+        
+        .live-screenshot-gallery {
+            min-height: 50px;
+            padding: 12px;
+            background: var(--accent-light);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .live-screenshot-gallery:empty::before {
+            content: "No screenshots yet...";
+            color: var(--text-secondary);
+            font-style: italic;
+            font-size: 0.9em;
+        }
+
+        .screenshot-thumbnail {
+            position: relative;
+            display: inline-block;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .screenshot-thumbnail:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(100, 255, 218, 0.3);
+        }
+
+        /* Live Agent Reasoning Display Styles */
+        .agent-thought {
+            background: var(--surface-color);
+            border-left: 4px solid var(--accent-color);
+            margin-bottom: 8px;
+            padding: 12px 16px;
+            border-radius: 0 8px 8px 0;
+            box-shadow: 0 1px 3px var(--shadow-light);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: slideInFromLeft 0.5s ease-out;
+        }
+
+        .agent-thought.tool-selection {
+            border-left-color: var(--success-color);
+            background: linear-gradient(90deg, rgba(76, 175, 80, 0.05) 0%, var(--surface-color) 100%);
+        }
+
+        .agent-thought.reasoning {
+            border-left-color: var(--accent-color);
+            background: linear-gradient(90deg, rgba(33, 150, 243, 0.05) 0%, var(--surface-color) 100%);
+        }
+
+        .agent-thought.execution {
+            border-left-color: var(--warning-color);
+            background: linear-gradient(90deg, rgba(255, 152, 0, 0.05) 0%, var(--surface-color) 100%);
+        }
+
+        .agent-thought.reflection {
+            border-left-color: #9c27b0;
+            background: linear-gradient(90deg, rgba(156, 39, 176, 0.05) 0%, var(--surface-color) 100%);
+        }
+
+        .agent-thought.error {
+            border-left-color: var(--danger-color);
+            background: linear-gradient(90deg, rgba(244, 67, 54, 0.05) 0%, var(--surface-color) 100%);
+        }
+
+        .agent-thought:hover {
+            transform: translateX(4px);
+            box-shadow: 0 2px 8px var(--shadow-medium);
+        }
+
+        .thought-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .thought-type {
+            font-weight: 600;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .thought-timestamp {
+            font-size: 0.75em;
+            color: var(--text-secondary);
+            font-family: 'Courier New', monospace;
+        }
+
+        .thought-content {
+            color: var(--text-primary);
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .thought-metadata {
+            display: flex;
+            gap: 12px;
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+
+        .confidence-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .confidence-bar {
+            width: 30px;
+            height: 4px;
+            background: var(--border-color);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--success-color);
+            transition: width 0.3s ease;
+        }
+
+        .tool-selected {
+            background: var(--accent-light);
+            color: var(--accent-color);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75em;
+        }
+
+        @keyframes slideInFromLeft {
+            0% {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .thoughts-paused .agent-thought {
+            opacity: 0.7;
+        }
+
+        .progress-bar-animated {
+            background: linear-gradient(-45deg, 
+                var(--accent-color), 
+                var(--accent-purple), 
+                var(--accent-color), 
+                var(--accent-purple));
+            background-size: 400% 400%;
+            animation: progressShimmer 2s ease-in-out infinite;
+        }
+
+        @keyframes progressShimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .progress-bar-striped {
+            background-image: linear-gradient(45deg, 
+                rgba(255, 255, 255, 0.15) 25%, 
+                transparent 25%, 
+                transparent 50%, 
+                rgba(255, 255, 255, 0.15) 50%, 
+                rgba(255, 255, 255, 0.15) 75%, 
+                transparent 75%, 
+                transparent);
+            background-size: 1rem 1rem;
+            animation: progressStripes 1s linear infinite;
+        }
+
+        @keyframes progressStripes {
+            0% { background-position: 0 0; }
+            100% { background-position: 1rem 0; }
+        }
+
+        .task-card.border-primary {
+            border-color: var(--accent-color) !important;
+            background: linear-gradient(135deg, 
+                rgba(100, 255, 218, 0.05), 
+                rgba(124, 58, 237, 0.05));
+        }
+
+        .notification-slide-in {
+            animation: slideInFromRight 0.3s ease-out;
+        }
+
+        .notification-slide-out {
+            animation: slideOutToRight 0.3s ease-in;
+        }
+
+        @keyframes slideInFromRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideOutToRight {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+
+        .progress-message-update {
+            background: linear-gradient(135deg, 
+                rgba(100, 255, 218, 0.2), 
+                rgba(124, 58, 237, 0.2)) !important;
+            transition: all 0.3s ease;
+        }
+
+        .status-live::after {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            margin-left: 5px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .modal.show {
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .task-card-live {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .task-card-live::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, 
+                transparent, 
+                var(--accent-color), 
+                transparent);
+            animation: loadingLine 2s linear infinite;
+        }
+
+        @keyframes loadingLine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .live-badge {
+            background: linear-gradient(45deg, 
+                var(--accent-color), 
+                var(--accent-purple));
+            color: var(--primary-color);
+            font-weight: bold;
+            font-size: 0.8em;
+            padding: 3px 8px;
+            border-radius: 12px;
+            animation: liveBadgePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes liveBadgePulse {
+            0%, 100% { 
+                box-shadow: 0 0 0 0 rgba(100, 255, 218, 0.7);
+            }
+            50% { 
+                box-shadow: 0 0 0 8px rgba(100, 255, 218, 0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/agents" style="color: var(--text-primary); font-weight: 500;">
+                <i class="fas fa-robot me-2" style="color: var(--accent-color);"></i>
+Agent Evaluation Dashboard
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a href="/tools-test" class="btn btn-outline-primary btn-sm me-2">
+                    <i class="fas fa-tools me-1"></i> Test Tools
+                </a>
+                <a href="/evaluations" class="btn btn-outline-success btn-sm me-2">
+                    <i class="fas fa-chart-line me-1"></i> Evaluations
+                </a>
+                <a href="/cache" class="btn btn-outline-info btn-sm me-2">
+                    <i class="fas fa-database me-1"></i> Cache
+                </a>
+                <a href="/startup" class="btn btn-outline-warning btn-sm me-3">
+                    <i class="fas fa-chart-line me-1"></i> Dashboard
+                </a>
+                <span class="navbar-text me-3">
+                    <i class="fas fa-clock me-1"></i>
+                    <span id="last-updated" th:text="${stats.lastUpdated}">Loading...</span>
+                </span>
+                <button class="btn btn-outline-light btn-sm" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt" id="refresh-icon"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Connection Status -->
+    <div class="connection-status">
+        <div id="connection-indicator" class="badge bg-secondary">
+            <i class="fas fa-circle me-1"></i> Connecting...
+        </div>
+    </div>
+
+    <div class="container-fluid mt-4">
+        <!-- System Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-2">
+                <div class="card stat-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-play-circle fa-2x mb-2" style="color: var(--accent-color);"></i>
+                        <h4 class="card-title mb-1" id="active-tasks" th:text="${stats.activeTasks}">0</h4>
+                        <p class="card-text small">Active Evaluations</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card stat-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-clock fa-2x mb-2" style="color: #ffc107;"></i>
+                        <h4 class="card-title mb-1" id="queued-tasks" th:text="${stats.queuedTasks}">0</h4>
+                        <p class="card-text small">Queued</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card stat-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-check-circle fa-2x mb-2" style="color: var(--success-color);"></i>
+                        <h4 class="card-title mb-1" id="completed-today" th:text="${stats.completedToday}">0</h4>
+                        <p class="card-text small">Completed Today</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card stat-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-exclamation-circle fa-2x mb-2" style="color: var(--danger-color);"></i>
+                        <h4 class="card-title mb-1" id="failed-today" th:text="${stats.failedToday}">0</h4>
+                        <p class="card-text small">Failed Today</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card stat-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-redo fa-2x mb-2" style="color: var(--warning-color);"></i>
+                        <h4 class="card-title mb-1" id="retryable-tasks" th:text="${stats.retryableTasks}">0</h4>
+                        <p class="card-text small">Retryable</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card stat-card h-100 text-center">
+                    <div class="card-body">
+                        <i class="fas fa-database fa-2x mb-2" style="color: var(--accent-purple);"></i>
+                        <h4 class="card-title mb-1" id="total-tasks" th:text="${stats.totalTasks}">0</h4>
+                        <p class="card-text small">Total Evaluations</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Agent Reasoning Display -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-brain me-2" style="color: var(--accent-color);"></i>Live Agent Reasoning
+                            <span class="badge bg-info ms-2" id="thoughts-count">0</span>
+                        </h5>
+                        <div class="d-flex align-items-center">
+                            <button class="btn btn-sm btn-outline-secondary me-2" id="clear-thoughts-btn">
+                                <i class="fas fa-trash me-1"></i>Clear
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary me-2" id="pause-thoughts-btn">
+                                <i class="fas fa-pause me-1"></i>Pause
+                            </button>
+                            <div class="form-check form-switch me-3">
+                                <input class="form-check-input" type="checkbox" id="auto-scroll-thoughts" checked>
+                                <label class="form-check-label" for="auto-scroll-thoughts">Auto-scroll</label>
+                            </div>
+                            <span class="badge bg-success" id="thoughts-connection">
+                                <i class="fas fa-circle me-1"></i>Connecting...
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="agent-thoughts-container" style="max-height: 400px; overflow-y: auto; background: #f8f9fa;">
+                            <div class="text-center text-muted py-4" id="no-thoughts-message">
+                                <i class="fas fa-brain fa-3x mb-3" style="opacity: 0.3;"></i>
+                                <p>Waiting for agent activity...</p>
+                                <small>Agent thoughts and reasoning will appear here in real-time</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Active Tasks Column -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-running me-2"></i>Active Evaluations
+                            <span class="badge bg-primary ms-2" id="active-count" th:text="${#lists.size(activeTasks)}">0</span>
+                        </h5>
+                        <div>
+                            <i class="fas fa-circle auto-refresh-indicator" id="live-indicator"></i>
+                            <small class="text-muted ms-1">Live</small>
+                        </div>
+                    </div>
+                    <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                        <div id="active-tasks-container">
+                            <div th:if="${#lists.isEmpty(activeTasks)}" class="text-center text-muted py-4">
+                                <i class="fas fa-sleep fa-2x mb-2"></i>
+                                <p>No active evaluations running</p>
+                            </div>
+                            <div th:each="task : ${activeTasks}" class="task-card card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="card-title mb-1" th:text="${task.taskType}">Task Type</h6>
+                                        <span class="status-badge" th:classappend="${task.status.cssClass}" th:text="${task.status.description}">Status</span>
+                                    </div>
+                                    <p class="card-text small mb-2" th:text="${#strings.abbreviate(task.originalQuery, 80)}">Query...</p>
+                                    <div class="progress-container mb-2">
+                                        <div class="progress-bar-custom" th:style="|width: ${task.progressPercent}%|"></div>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted" th:text="${task.progressMessage}">Progress message</small>
+                                        <small class="text-muted" th:text="${task.progressPercent + '%'}">0%</small>
+                                    </div>
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            Started: <span th:text="${#temporals.format(task.startedAt, 'HH:mm:ss')}">--:--:--</span>
+                                        </small>
+                                        <button class="btn btn-sm btn-outline-danger ms-2" 
+                                                th:data-task-id="${task.taskId}" 
+                                                onclick="cancelTask(this.dataset.taskId)">
+                                            <i class="fas fa-stop"></i> Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Tasks Column -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-history me-2"></i>Recent Evaluations
+                            <span class="badge bg-secondary ms-2" th:text="${recentTasks.totalElements}">0</span>
+                        </h5>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-light" onclick="loadRecentTasks('all')">All</button>
+                            <button class="btn btn-outline-light" onclick="loadRecentTasks('completed')">Completed</button>
+                            <button class="btn btn-outline-light" onclick="loadRecentTasks('failed')">Failed</button>
+                        </div>
+                    </div>
+                    <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                        <div id="recent-tasks-container">
+                            <div th:each="task : ${recentTasks.content}" class="task-card card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="card-title mb-1">
+                                            <span th:text="${task.taskType}">Task Type</span>
+                                            <small class="text-muted">
+                                                (<span th:text="${task.taskId.substring(0, 8)}">ID</span>)
+                                            </small>
+                                        </h6>
+                                        <span class="status-badge" th:classappend="${task.status.cssClass}" th:text="${task.status.description}">Status</span>
+                                    </div>
+                                    <p class="card-text small mb-2" th:text="${#strings.abbreviate(task.originalQuery, 100)}">Query...</p>
+                                    
+                                    <!-- Screenshots Preview -->
+                                    <div th:if="${!#lists.isEmpty(task.screenshots)}" class="mb-2">
+                                        <small class="text-muted">Screenshots:</small>
+                                        <div class="d-flex gap-1 mt-1">
+                                            <img th:each="screenshot : ${task.screenshots}" 
+                                                 th:src="${screenshot}" 
+                                                 class="screenshot-thumbnail"
+                                                 th:alt="|Screenshot ${screenshot}|"
+                                                 th:title="${screenshot}">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock me-1"></i>
+                                            <span th:text="${#temporals.format(task.created, 'MMM dd HH:mm')}">Time</span>
+                                            <span th:if="${task.actualDurationSeconds}" class="ms-2">
+                                                (<span th:text="${task.durationFormatted}">Duration</span>)
+                                            </span>
+                                        </small>
+                                        <div>
+                                            <a th:href="'/agents/task/' + ${task.taskId}" class="btn btn-sm btn-outline-info">
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                            <button th:if="${task.canRetry()}" 
+                                                    class="btn btn-sm btn-outline-warning ms-1" 
+                                                    th:data-task-id="${task.taskId}" 
+                                                    onclick="retryTask(this.dataset.taskId)">
+                                                <i class="fas fa-redo"></i> Retry
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <nav th:if="${recentTasks.totalPages > 1}" class="mt-3">
+                            <ul class="pagination pagination-sm justify-content-center">
+                                <li class="page-item" th:classappend="${recentTasks.first} ? 'disabled'">
+                                    <a class="page-link" th:href="|/agents?page=${currentPage - 1}|">Previous</a>
+                                </li>
+                                <li th:each="i : ${#numbers.sequence(0, recentTasks.totalPages - 1)}" 
+                                    class="page-item" th:classappend="${i == currentPage} ? 'active'">
+                                    <a class="page-link" th:href="|/agents?page=${i}|" th:text="${i + 1}">1</a>
+                                </li>
+                                <li class="page-item" th:classappend="${recentTasks.last} ? 'disabled'">
+                                    <a class="page-link" th:href="|/agents?page=${currentPage + 1}|">Next</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Real-time updates via Server-Sent Events
+        let eventSource;
+        let connectionIndicator = document.getElementById('connection-indicator');
+        let liveIndicator = document.getElementById('live-indicator');
+        
+        // Agent Thoughts SSE and State Management
+        let thoughtsEventSource;
+        let thoughtsContainer = document.getElementById('agent-thoughts-container');
+        let thoughtsConnectionIndicator = document.getElementById('thoughts-connection');
+        let thoughtsCountBadge = document.getElementById('thoughts-count');
+        let noThoughtsMessage = document.getElementById('no-thoughts-message');
+        let clearThoughtsBtn = document.getElementById('clear-thoughts-btn');
+        let pauseThoughtsBtn = document.getElementById('pause-thoughts-btn');
+        let autoScrollCheckbox = document.getElementById('auto-scroll-thoughts');
+        
+        let thoughtsCount = 0;
+        let thoughtsPaused = false;
+        let thoughtsBuffer = [];
+        
+        function connectSSE() {
+            if (eventSource) {
+                eventSource.close();
+            }
+            
+            eventSource = new EventSource('/agents/events');
+            
+            eventSource.onopen = function() {
+                connectionIndicator.className = 'badge bg-success';
+                connectionIndicator.innerHTML = '<i class="fas fa-circle me-1"></i> Connected';
+                console.log('SSE connected');
+            };
+            
+            eventSource.addEventListener('dashboard-update', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    updateDashboard(data);
+                } catch (e) {
+                    console.error('Error parsing SSE data:', e);
+                }
+            });
+            
+            // Enhanced SSE event handlers for Phase 1 Day 2
+            eventSource.addEventListener('tool-started', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleToolStarted(data);
+                } catch (e) {
+                    console.error('Error parsing tool-started event:', e);
+                }
+            });
+            
+            eventSource.addEventListener('tool-progress', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleToolProgress(data);
+                } catch (e) {
+                    console.error('Error parsing tool-progress event:', e);
+                }
+            });
+            
+            eventSource.addEventListener('tool-completed', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleToolCompleted(data);
+                } catch (e) {
+                    console.error('Error parsing tool-completed event:', e);
+                }
+            });
+            
+            eventSource.addEventListener('screenshot-captured', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleScreenshotCaptured(data);
+                } catch (e) {
+                    console.error('Error parsing screenshot-captured event:', e);
+                }
+            });
+            
+            eventSource.addEventListener('tool-failed', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleToolFailed(data);
+                } catch (e) {
+                    console.error('Error parsing tool-failed event:', e);
+                }
+            });
+            
+            eventSource.onerror = function() {
+                connectionIndicator.className = 'badge bg-danger';
+                connectionIndicator.innerHTML = '<i class="fas fa-circle me-1"></i> Disconnected';
+                console.log('SSE error, reconnecting in 5 seconds...');
+                setTimeout(connectSSE, 5000);
+            };
+        }
+        
+        // Agent Thoughts SSE Connection and Management
+        function connectThoughtsSSE() {
+            if (thoughtsEventSource) {
+                thoughtsEventSource.close();
+            }
+            
+            thoughtsEventSource = new EventSource('/api/agent-thoughts/stream');
+            
+            thoughtsEventSource.onopen = function() {
+                thoughtsConnectionIndicator.className = 'badge bg-success';
+                thoughtsConnectionIndicator.innerHTML = '<i class="fas fa-circle me-1"></i> Connected';
+                console.log('Agent thoughts SSE connected');
+                
+                // Load recent thoughts on connection
+                loadRecentThoughts();
+            };
+            
+            thoughtsEventSource.addEventListener('agent-thought', function(event) {
+                try {
+                    const thought = JSON.parse(event.data);
+                    addThoughtToDisplay(thought);
+                } catch (e) {
+                    console.error('Error parsing agent thought:', e);
+                }
+            });
+            
+            thoughtsEventSource.addEventListener('connection', function(event) {
+                console.log('Agent thoughts connection confirmed:', event.data);
+            });
+            
+            thoughtsEventSource.onerror = function() {
+                thoughtsConnectionIndicator.className = 'badge bg-danger';
+                thoughtsConnectionIndicator.innerHTML = '<i class="fas fa-circle me-1"></i> Disconnected';
+                console.log('Agent thoughts SSE error, reconnecting in 5 seconds...');
+                setTimeout(connectThoughtsSSE, 5000);
+            };
+        }
+        
+        function loadRecentThoughts() {
+            fetch('/api/agent-thoughts/recent?limit=10')
+                .then(response => response.json())
+                .then(thoughts => {
+                    thoughts.reverse(); // Show oldest first
+                    thoughts.forEach(thought => addThoughtToDisplay(thought, false));
+                })
+                .catch(error => {
+                    console.error('Error loading recent thoughts:', error);
+                });
+        }
+        
+        function addThoughtToDisplay(thought, isNew = true) {
+            if (thoughtsPaused && isNew) {
+                thoughtsBuffer.push(thought);
+                return;
+            }
+            
+            // Hide empty message
+            if (noThoughtsMessage) {
+                noThoughtsMessage.style.display = 'none';
+            }
+            
+            const thoughtElement = createThoughtElement(thought);
+            thoughtsContainer.appendChild(thoughtElement);
+            
+            // Update count
+            thoughtsCount++;
+            thoughtsCountBadge.textContent = thoughtsCount;
+            
+            // Auto-scroll if enabled
+            if (autoScrollCheckbox.checked && isNew) {
+                thoughtsContainer.scrollTop = thoughtsContainer.scrollHeight;
+            }
+            
+            // Limit displayed thoughts (keep last 50)
+            const thoughts = thoughtsContainer.querySelectorAll('.agent-thought');
+            if (thoughts.length > 50) {
+                thoughts[0].remove();
+                thoughtsCount--;
+            }
+        }
+        
+        function createThoughtElement(thought) {
+            const div = document.createElement('div');
+            div.className = `agent-thought ${thought.thoughtType}`;
+            
+            const timestamp = new Date(thought.timestamp).toLocaleTimeString();
+            const confidencePercent = thought.confidence ? Math.round(thought.confidence * 100) : null;
+            
+            div.innerHTML = `
+                <div class="thought-header">
+                    <span class="thought-type">${getThoughtTypeIcon(thought.thoughtType)} ${thought.thoughtType.replace('_', ' ')}</span>
+                    <span class="thought-timestamp">${timestamp}</span>
+                </div>
+                <div class="thought-content">${escapeHtml(thought.reasoning)}</div>
+                <div class="thought-metadata">
+                    ${thought.taskId ? `<span><i class="fas fa-tag"></i> ${thought.taskId.substring(0, 8)}</span>` : ''}
+                    ${thought.toolSelected ? `<span class="tool-selected">${thought.toolSelected}</span>` : ''}
+                    ${confidencePercent !== null ? `
+                        <span class="confidence-indicator">
+                            <i class="fas fa-chart-bar"></i> ${confidencePercent}%
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: ${confidencePercent}%"></div>
+                            </div>
+                        </span>
+                    ` : ''}
+                    ${thought.isError ? '<span class="badge bg-danger"><i class="fas fa-exclamation-triangle"></i> Error</span>' : ''}
+                </div>
+            `;
+            
+            return div;
+        }
+        
+        function getThoughtTypeIcon(thoughtType) {
+            switch (thoughtType) {
+                case 'tool_selection': return '<i class="fas fa-tools"></i>';
+                case 'reasoning': return '<i class="fas fa-brain"></i>';
+                case 'execution': return '<i class="fas fa-play"></i>';
+                case 'reflection': return '<i class="fas fa-mirror"></i>';
+                case 'error': return '<i class="fas fa-exclamation-triangle"></i>';
+                default: return '<i class="fas fa-comment"></i>';
+            }
+        }
+        
+        function clearThoughts() {
+            const thoughtElements = thoughtsContainer.querySelectorAll('.agent-thought');
+            thoughtElements.forEach(el => el.remove());
+            thoughtsCount = 0;
+            thoughtsCountBadge.textContent = '0';
+            thoughtsBuffer = [];
+            
+            if (noThoughtsMessage) {
+                noThoughtsMessage.style.display = 'block';
+            }
+        }
+        
+        function togglePauseThoughts() {
+            thoughtsPaused = !thoughtsPaused;
+            
+            if (thoughtsPaused) {
+                pauseThoughtsBtn.innerHTML = '<i class="fas fa-play me-1"></i>Resume';
+                pauseThoughtsBtn.className = 'btn btn-sm btn-success me-2';
+                thoughtsContainer.classList.add('thoughts-paused');
+            } else {
+                pauseThoughtsBtn.innerHTML = '<i class="fas fa-pause me-1"></i>Pause';
+                pauseThoughtsBtn.className = 'btn btn-sm btn-outline-secondary me-2';
+                thoughtsContainer.classList.remove('thoughts-paused');
+                
+                // Process buffered thoughts
+                thoughtsBuffer.forEach(thought => addThoughtToDisplay(thought));
+                thoughtsBuffer = [];
+            }
+        }
+        
+        // Event Listeners for Agent Thoughts (will be initialized in main DOMContentLoaded)
+        function initializeAgentThoughts() {
+            if (clearThoughtsBtn) clearThoughtsBtn.addEventListener('click', clearThoughts);
+            if (pauseThoughtsBtn) pauseThoughtsBtn.addEventListener('click', togglePauseThoughts);
+            
+            // Connect to agent thoughts SSE
+            connectThoughtsSSE();
+        }
+        
+        function updateDashboard(data) {
+            // Update stats
+            if (data.stats) {
+                updateStats(data.stats);
+            }
+            
+            // Update active tasks
+            if (data.activeTasks) {
+                updateActiveTasks(data.activeTasks);
+            }
+            
+            // Update last updated time
+            document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+            
+            // Add highlight animation
+            document.querySelectorAll('.stat-card, .task-card').forEach(card => {
+                card.classList.add('real-time-update');
+                setTimeout(() => card.classList.remove('real-time-update'), 1000);
+            });
+        }
+        
+        function updateStats(stats) {
+            document.getElementById('active-tasks').textContent = stats.activeTasks || 0;
+            document.getElementById('queued-tasks').textContent = stats.queuedTasks || 0;
+            document.getElementById('completed-today').textContent = stats.completedToday || 0;
+            document.getElementById('failed-today').textContent = stats.failedToday || 0;
+            document.getElementById('retryable-tasks').textContent = stats.retryableTasks || 0;
+            document.getElementById('total-tasks').textContent = stats.totalTasks || 0;
+        }
+        
+        function updateActiveTasks(tasks) {
+            document.getElementById('active-count').textContent = tasks.length;
+            
+            // This is a simplified update - in a real implementation, you'd update the DOM more efficiently
+            if (tasks.length === 0) {
+                document.getElementById('active-tasks-container').innerHTML = `
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-sleep fa-2x mb-2"></i>
+                        <p>No active tasks running</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function refreshDashboard() {
+            const refreshIcon = document.getElementById('refresh-icon');
+            refreshIcon.classList.add('fa-spin');
+            
+            fetch('/agents/refresh', { method: 'POST' })
+                .then(() => {
+                    setTimeout(() => {
+                        refreshIcon.classList.remove('fa-spin');
+                        location.reload();
+                    }, 1000);
+                })
+                .catch(error => {
+                    console.error('Refresh failed:', error);
+                    refreshIcon.classList.remove('fa-spin');
+                });
+        }
+        
+        function cancelTask(taskId) {
+            if (confirm('Are you sure you want to cancel this task?')) {
+                fetch(`/agents/task/${taskId}`, { method: 'DELETE' })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            location.reload();
+                        } else {
+                            alert('Failed to cancel task: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Cancel failed:', error);
+                        alert('Failed to cancel task');
+                    });
+            }
+        }
+        
+        function retryTask(taskId) {
+            fetch(`/v1/tasks/${taskId}/retry`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.message) {
+                        alert(data.message);
+                        location.reload();
+                    }
+                })
+                .catch(error => {
+                    console.error('Retry failed:', error);
+                    alert('Failed to retry task');
+                });
+        }
+        
+        function loadRecentTasks(filter) {
+            // Implement filtering for recent tasks
+            const params = new URLSearchParams(window.location.search);
+            params.set('status', filter === 'all' ? '' : filter);
+            window.location.search = params.toString();
+        }
+        
+        // Phase 1 Day 2: Enhanced SSE Event Handlers
+        
+        function handleToolStarted(data) {
+            console.log('🚀 Tool started:', data.task.taskId);
+            
+            // Create or update task card with live progress
+            createOrUpdateTaskCard(data.task, 'started');
+            
+            // Add real-time notification
+            showNotification('info', `Started: ${data.task.originalQuery}`, 3000);
+        }
+        
+        function handleToolProgress(data) {
+            console.log('📊 Tool progress:', data.task.taskId, data.task.progressPercent + '%');
+            
+            // Update progress bar with smooth animation
+            updateTaskProgress(data.task.taskId, data.task.progressPercent, data.task.progressMessage);
+            
+            // Update task card if visible
+            updateTaskCard(data.task);
+        }
+        
+        function handleToolCompleted(data) {
+            console.log('✅ Tool completed:', data.task.taskId);
+            
+            // Update task card and progress
+            updateTaskCard(data.task);
+            
+            // Add completion notification
+            const duration = data.task.completedAt && data.task.startedAt ? 
+                calculateDuration(data.task.startedAt, data.task.completedAt) : 'unknown';
+            showNotification('success', `Completed in ${duration}`, 5000);
+            
+            // Auto-refresh stats
+            updateStats(data.stats);
+        }
+        
+        function handleScreenshotCaptured(data) {
+            console.log('📸 Screenshot captured for task:', data.task.taskId);
+            
+            // Add screenshot to live gallery
+            addScreenshotToGallery(data.task.taskId, data.task.screenshots);
+            
+            // Update task card
+            updateTaskCard(data.task);
+        }
+        
+        function handleToolFailed(data) {
+            console.log('❌ Tool failed:', data.task.taskId);
+            
+            // Update task card with error state
+            updateTaskCard(data.task);
+            
+            // Show error notification
+            showNotification('error', `Failed: ${data.task.progressMessage || 'Unknown error'}`, 7000);
+        }
+        
+        function createOrUpdateTaskCard(task, eventType) {
+            let container = document.getElementById('active-tasks-container');
+            if (!container) return;
+            
+            let taskCard = document.querySelector(`[data-task-id="${task.taskId}"]`);
+            
+            if (!taskCard) {
+                // Create new task card for live tasks
+                taskCard = document.createElement('div');
+                taskCard.className = 'card task-card mb-3 border-primary';
+                taskCard.setAttribute('data-task-id', task.taskId);
+                taskCard.innerHTML = createTaskCardHTML(task);
+                container.appendChild(taskCard);
+                
+                // Animate card appearance
+                taskCard.style.opacity = '0';
+                taskCard.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    taskCard.style.transition = 'all 0.3s ease';
+                    taskCard.style.opacity = '1';
+                    taskCard.style.transform = 'translateY(0)';
+                }, 100);
+            } else {
+                // Update existing card
+                updateTaskCard(task);
+            }
+        }
+        
+        function createTaskCardHTML(task) {
+            const progressClass = getProgressClass(task.status);
+            const statusBadge = getStatusBadge(task.status);
+            
+            return `
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="card-title mb-0">${escapeHtml(task.originalQuery.substring(0, 60))}...</h6>
+                        <span class="${statusBadge}">${task.status}</span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small text-muted mb-1">
+                            <span>Progress</span>
+                            <span id="progress-text-${task.taskId}">${task.progressPercent || 0}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar ${progressClass}" 
+                                 id="progress-bar-${task.taskId}"
+                                 role="progressbar" 
+                                 style="width: ${task.progressPercent || 0}%; transition: width 0.5s ease;"
+                                 aria-valuenow="${task.progressPercent || 0}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                            </div>
+                        </div>
+                        <small class="text-muted" id="progress-message-${task.taskId}">
+                            ${task.progressMessage || 'Initializing...'}
+                        </small>
+                    </div>
+                    
+                    <div class="live-screenshot-gallery" id="gallery-${task.taskId}">
+                        <!-- Screenshots will be added here dynamically -->
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center small text-muted">
+                        <span>Started: ${formatTimestamp(task.startedAt || task.created)}</span>
+                        <span class="text-info">● Live</span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function updateTaskProgress(taskId, progressPercent, progressMessage) {
+            const progressBar = document.getElementById(`progress-bar-${taskId}`);
+            const progressText = document.getElementById(`progress-text-${taskId}`);
+            const progressMessageEl = document.getElementById(`progress-message-${taskId}`);
+            
+            if (progressBar) {
+                // Smooth progress bar animation
+                progressBar.style.width = progressPercent + '%';
+                progressBar.setAttribute('aria-valuenow', progressPercent);
+                
+                // Add progress bar color based on completion
+                progressBar.className = 'progress-bar ' + getProgressClass(progressPercent);
+            }
+            
+            if (progressText) {
+                progressText.textContent = progressPercent + '%';
+            }
+            
+            if (progressMessageEl && progressMessage) {
+                progressMessageEl.textContent = progressMessage;
+                
+                // Flash animation for message updates
+                progressMessageEl.style.transition = 'background-color 0.3s ease';
+                progressMessageEl.style.backgroundColor = '#e3f2fd';
+                setTimeout(() => {
+                    progressMessageEl.style.backgroundColor = 'transparent';
+                }, 300);
+            }
+        }
+        
+        function addScreenshotToGallery(taskId, screenshots) {
+            const gallery = document.getElementById(`gallery-${taskId}`);
+            if (!gallery || !screenshots || screenshots.length === 0) return;
+            
+            const lastScreenshot = screenshots[screenshots.length - 1];
+            
+            // Check if screenshot already exists
+            if (gallery.querySelector(`[data-screenshot="${lastScreenshot}"]`)) return;
+            
+            const thumbnailDiv = document.createElement('div');
+            thumbnailDiv.className = 'screenshot-thumbnail d-inline-block me-2 mb-2';
+            thumbnailDiv.setAttribute('data-screenshot', lastScreenshot);
+            thumbnailDiv.style.opacity = '0';
+            thumbnailDiv.style.transform = 'scale(0.8)';
+            
+            thumbnailDiv.innerHTML = `
+                <img src="${lastScreenshot}" 
+                     alt="Screenshot" 
+                     class="rounded border"
+                     style="width: 60px; height: 40px; object-fit: cover; cursor: pointer;"
+                     data-screenshot-url="${lastScreenshot}"
+                     onclick="openScreenshotModal(this.dataset.screenshotUrl)">
+                <div class="small text-muted text-center mt-1">
+                    ${formatTimestamp(new Date().toISOString())}
+                </div>
+            `;
+            
+            gallery.appendChild(thumbnailDiv);
+            
+            // Animate thumbnail appearance
+            setTimeout(() => {
+                thumbnailDiv.style.transition = 'all 0.3s ease';
+                thumbnailDiv.style.opacity = '1';
+                thumbnailDiv.style.transform = 'scale(1)';
+            }, 100);
+        }
+        
+        function updateTaskCard(task) {
+            const taskCard = document.querySelector(`[data-task-id="${task.taskId}"]`);
+            if (!taskCard) return;
+            
+            // Update progress
+            updateTaskProgress(task.taskId, task.progressPercent, task.progressMessage);
+            
+            // Update status badge
+            const statusBadge = taskCard.querySelector('.badge');
+            if (statusBadge) {
+                statusBadge.className = getStatusBadge(task.status);
+                statusBadge.textContent = task.status;
+            }
+            
+            // Add update animation
+            taskCard.classList.add('real-time-update');
+            setTimeout(() => taskCard.classList.remove('real-time-update'), 1000);
+        }
+        
+        // Helper functions
+        function getProgressClass(status) {
+            if (typeof status === 'number') {
+                if (status < 25) return 'bg-info';
+                if (status < 75) return 'bg-warning';
+                return 'bg-success';
+            }
+            
+            switch (status) {
+                case 'RUNNING': return 'bg-primary progress-bar-animated progress-bar-striped';
+                case 'COMPLETED': return 'bg-success';
+                case 'FAILED': return 'bg-danger';
+                default: return 'bg-secondary';
+            }
+        }
+        
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'RUNNING': return 'badge bg-primary';
+                case 'COMPLETED': return 'badge bg-success';
+                case 'FAILED': return 'badge bg-danger';
+                case 'QUEUED': return 'badge bg-secondary';
+                default: return 'badge bg-light text-dark';
+            }
+        }
+        
+        function showNotification(type, message, duration = 3000) {
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type === 'error' ? 'danger' : type} position-fixed`;
+            notification.style.cssText = `
+                top: 20px; right: 20px; z-index: 9999; max-width: 400px;
+                opacity: 0; transform: translateX(100%); transition: all 0.3s ease;
+            `;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'info' ? 'info-circle' : type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            // Auto-remove
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => notification.remove(), 300);
+            }, duration);
+        }
+        
+        function formatTimestamp(timestamp) {
+            if (!timestamp) return 'Unknown';
+            return new Date(timestamp).toLocaleTimeString();
+        }
+        
+        function calculateDuration(start, end) {
+            const duration = new Date(end) - new Date(start);
+            const seconds = Math.floor(duration / 1000);
+            if (seconds < 60) return `${seconds}s`;
+            const minutes = Math.floor(seconds / 60);
+            return `${minutes}m ${seconds % 60}s`;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function openScreenshotModal(screenshotUrl) {
+            // Simple modal implementation
+            const modal = document.createElement('div');
+            modal.className = 'modal show d-block';
+            modal.style.backgroundColor = 'rgba(0,0,0,0.8)';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Screenshot</h5>
+                            <button type="button" class="btn-close" onclick="this.closest('.modal').remove()"></button>
+                        </div>
+                        <div class="modal-body text-center">
+                            <img src="${screenshotUrl}" class="img-fluid" alt="Screenshot">
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        
+        // Initialize SSE connection
+        document.addEventListener('DOMContentLoaded', function() {
+            connectSSE();
+            initializeAgentThoughts();
+        });
+        
+        // Clean up on page unload
+        window.addEventListener('beforeunload', function() {
+            if (eventSource) {
+                eventSource.close();
+            }
+            if (thoughtsEventSource) {
+                thoughtsEventSource.close();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Evaluation System - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #f5f7fa;
+            --secondary-color: #ffffff;
+            --surface-color: #ffffff;
+            --accent-color: #2196f3;
+            --accent-light: #e3f2fd;
+            --success-color: #4caf50;
+            --warning-color: #ff9800;
+            --danger-color: #f44336;
+            --text-primary: #212121;
+            --text-secondary: #757575;
+            --text-disabled: #bdbdbd;
+            --border-color: #e0e0e0;
+            --shadow-light: rgba(0, 0, 0, 0.08);
+            --shadow-medium: rgba(0, 0, 0, 0.12);
+            --shadow-strong: rgba(0, 0, 0, 0.16);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            font-family: 'Roboto', 'Segoe UI', sans-serif;
+            font-weight: 400;
+        }
+
+        .navbar {
+            background: var(--surface-color) !important;
+            box-shadow: 0 2px 4px var(--shadow-light);
+            border-bottom: none;
+        }
+
+        .card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow-light);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card:hover {
+            box-shadow: 0 4px 16px var(--shadow-medium);
+            transform: translateY(-2px);
+        }
+
+        .cache-card { 
+            border-left: 4px solid var(--accent-color);
+            background: linear-gradient(135deg, var(--accent-light) 0%, rgba(33, 150, 243, 0.05) 100%);
+        }
+        .stats-card { 
+            border-left: 4px solid var(--success-color);
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.1) 0%, rgba(76, 175, 80, 0.05) 100%);
+        }
+        .tools-card { 
+            border-left: 4px solid var(--warning-color);
+            background: linear-gradient(135deg, rgba(255, 152, 0, 0.1) 0%, rgba(255, 152, 0, 0.05) 100%);
+        }
+        .model-card { 
+            border-left: 4px solid var(--danger-color);
+            background: linear-gradient(135deg, rgba(244, 67, 54, 0.1) 0%, rgba(244, 67, 54, 0.05) 100%);
+        }
+        .activity-card { 
+            border-left: 4px solid #9c27b0;
+            background: linear-gradient(135deg, rgba(156, 39, 176, 0.1) 0%, rgba(156, 39, 176, 0.05) 100%);
+        }
+        .error-card { 
+            border-left: 4px solid #ff5722;
+            background: linear-gradient(135deg, rgba(255, 87, 34, 0.1) 0%, rgba(255, 87, 34, 0.05) 100%);
+        }
+        
+        .model-badge { font-size: 0.9em; }
+        .description-preview { max-height: 100px; overflow-y: auto; font-size: 0.85em; }
+        .generation-time { color: #adb5bd; font-size: 0.8em; }
+        .usage-count { color: var(--success-color); font-weight: bold; }
+        .edit-btn { font-size: 0.75em; }
+        .delete-btn { font-size: 0.75em; }
+        .batch-actions { 
+            background: rgba(26, 31, 58, 0.6); 
+            border: 1px solid rgba(100, 255, 218, 0.3);
+            border-radius: 8px; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+        }
+        
+        /* Modern material dashboard styles */
+        .metric-value { 
+            font-size: 2em; 
+            font-weight: 700; 
+            color: var(--accent-color);
+        }
+        .metric-label { 
+            font-size: 0.9em; 
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status-healthy { color: var(--success-color); }
+        .status-warning { color: var(--warning-color); }
+        .status-critical { color: var(--danger-color); }
+        
+        .activity-item { 
+            border-left: 3px solid #dee2e6; 
+            padding: 10px; 
+            margin-bottom: 10px; 
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        .activity-success { border-left-color: var(--success-color); }
+        .activity-error { border-left-color: var(--danger-color); }
+        .activity-warning { border-left-color: var(--warning-color); }
+        .activity-info { border-left-color: var(--accent-purple); }
+        .activity-timestamp { font-size: 0.8em; color: #adb5bd; }
+        
+        /* Enhanced styles for interactive activity items */
+        .activity-clickable {
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        
+        .activity-clickable:hover {
+            background: rgba(33, 150, 243, 0.1);
+            border-color: var(--accent-color);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.2);
+        }
+        
+        .activity-expanded {
+            background: rgba(33, 150, 243, 0.05);
+            border-color: var(--accent-color);
+        }
+        
+        .activity-actions {
+            border-top: 1px solid var(--border-color);
+            padding-top: 8px;
+        }
+        
+        .activity-details {
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        
+        .activity-screenshot {
+            border: 2px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        
+        .activity-screenshot:hover {
+            border-color: var(--accent-color);
+            box-shadow: 0 4px 16px rgba(33, 150, 243, 0.3);
+        }
+        
+        .activity-screenshot-container {
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        .screenshot-url-display {
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .screenshot-url-display a {
+            color: var(--accent-color);
+            word-break: break-all;
+        }
+        
+        .screenshot-url-display a:hover {
+            color: var(--accent-purple);
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                max-height: 0;
+                padding: 0;
+            }
+            to {
+                opacity: 1;
+                max-height: 300px;
+                padding: 0.5rem 0;
+            }
+        }
+        
+        /* Badge enhancements for activity items */
+        .activity-item .badge {
+            font-size: 0.75em;
+            margin-right: 4px;
+        }
+        
+        /* Button styling in activity items */
+        .activity-item .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            border-radius: 4px;
+        }
+        
+        .error-pattern { 
+            background: rgba(255, 193, 7, 0.1); 
+            border: 1px solid rgba(255, 193, 7, 0.3); 
+            border-radius: 4px; 
+            padding: 8px; 
+            margin-bottom: 8px; 
+        }
+        .model-comparison { font-size: 0.85em; }
+        .progress-mini { height: 8px; }
+        
+        .real-time-indicator { 
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: linear-gradient(45deg, var(--accent-color), var(--accent-purple));
+            border-radius: 50%;
+            animation: modernPulse 2s infinite;
+            box-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+        }
+        
+        @keyframes modernPulse {
+            0%, 100% { 
+                opacity: 1; 
+                box-shadow: 0 0 10px rgba(100, 255, 218, 0.7);
+            }
+            50% { 
+                opacity: 0.7; 
+                box-shadow: 0 0 20px rgba(100, 255, 218, 0.4);
+            }
+        }
+        
+        .chart-container { height: 200px; }
+        .scrollable-content { /* Allow natural content flow */ }
+        
+        .btn-outline-light {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-outline-light:hover {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+        }
+
+        .btn-primary {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            border-color: var(--success-color);
+            border-radius: 8px;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            border-color: var(--danger-color);
+            border-radius: 8px;
+        }
+        
+        .alert-info {
+            background: var(--accent-light);
+            border: 1px solid var(--accent-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+        }
+        
+        .real-time-update {
+            animation: highlightUpdate 1s ease;
+        }
+
+        @keyframes highlightUpdate {
+            0% { background-color: rgba(100, 255, 218, 0.2); }
+            100% { background-color: transparent; }
+        }
+
+        /* Dark scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--primary-color);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 255, 218, 0.8);
+        }
+        
+        /* 2-Column Activity Layout Styles */
+        .activity-json-section {
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 4px;
+            padding: 12px;
+            height: 100%;
+            /* Allow natural content flow */
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .activity-screenshot-section {
+            padding: 12px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .activity-screenshot-section img {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .activity-non-clickable {
+            cursor: default;
+        }
+        
+        .activity-non-clickable:hover {
+            background-color: inherit;
+            border-color: inherit;
+            transform: none;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/startup" style="color: var(--text-primary); font-weight: 500;">
+                <i class="fas fa-rocket me-2" style="color: var(--accent-color);"></i>
+Agent Evaluation System
+            </a>
+            <div class="navbar-nav ms-auto d-flex flex-row align-items-center">
+                <div id="connection-status" class="badge bg-success me-2">
+                    <i class="fas fa-circle me-1"></i> Connected
+                </div>
+                <div id="system-status-badge" class="badge bg-info me-3">
+                    <i class="fas fa-heartbeat me-1"></i> <span id="overall-status">Loading...</span>
+                </div>
+                <a href="/agents" class="btn btn-outline-light btn-sm me-2">
+                    <i class="fas fa-robot me-1"></i> Evaluations
+                </a>
+                <a href="/cache" class="btn btn-outline-light btn-sm me-2">
+                    <i class="fas fa-database me-1"></i> Cache
+                </a>
+                <a href="/startup" class="btn btn-outline-light btn-sm me-3">
+                    <i class="fas fa-chart-line me-1"></i> Dashboard
+                </a>
+                <span class="navbar-text me-3">
+                    <i class="fas fa-brain me-1"></i>
+                    <span th:text="'Model: ' + ${currentModel}">Current Model</span>
+                </span>
+                <button class="btn btn-outline-light btn-sm" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt" id="refresh-icon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+
+
+        <div class="row">
+            <!-- Left Column - Info Panels -->
+            <div class="col-md-2">
+                <!-- System Health -->
+                <div class="card stats-card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-heartbeat"></i> Agent System Health</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Key Metrics Summary -->
+                        <div class="row mb-3 text-center" style="border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                            <div class="col-6">
+                                <div class="metric-value small" style="font-size: 1.2em;" th:text="${#numbers.formatDecimal(toolMetrics.successRate, 1, 1)} + '%'">--</div>
+                                <small class="text-muted">Success Rate</small>
+                            </div>
+                            <div class="col-6">
+                                <div class="metric-value small" style="font-size: 1.2em;" th:text="${#numbers.formatDecimal(toolMetrics.averageExecutionTimeSeconds, 1, 1)} + 's'">--</div>
+                                <small class="text-muted">Avg Time</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Detailed Health Status -->
+                        <div id="system-health">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Active Agents:</span>
+                                <span class="badge bg-success" th:text="${systemHealth.activeTasks}">--</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Queued Agents:</span>
+                                <span class="badge bg-info" th:text="${systemHealth.queuedTasks}">--</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Errored Agents:</span>
+                                <span class="badge" th:classappend="${systemHealth.stuckTasks > 0} ? 'bg-danger' : 'bg-secondary'" th:text="${systemHealth.stuckTasks}">--</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Browser Health:</span>
+                                <span class="badge" th:classappend="${systemHealth.browserHealthy} ? 'bg-success' : 'bg-danger'" th:text="${systemHealth.browserHealthy} ? 'Healthy' : 'Issues'">--</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>System Status:</span>
+                                <span class="badge" th:classappend="${systemHealth.overallStatus == 'healthy'} ? 'bg-success' : (${systemHealth.overallStatus == 'warning'} ? 'bg-warning' : 'bg-danger')" th:text="${#strings.toUpperCase(systemHealth.overallStatus)}">--</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Total Tool Calls:</span>
+                                <span class="badge bg-primary" th:text="${toolMetrics.totalToolCalls}">--</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Errors/Minute:</span>
+                                <span class="badge" th:classappend="${realTimeStats.errorsPerMinute > 0} ? 'bg-danger' : 'bg-success'" th:text="${realTimeStats.errorsPerMinute}">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Model Performance -->
+                <div class="card model-card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-brain"></i> Model Performance</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <strong>Current Model:</strong>
+                            <div class="mt-1">
+                                <span class="badge bg-info model-badge" th:text="${modelPerformance.currentModel}">Loading...</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Model Performance Stats -->
+                        <div th:if="${modelPerformance.modelComparison != null and !modelPerformance.modelComparison.empty}">
+                            <div th:each="model : ${modelPerformance.modelComparison}" th:if="${model.modelName == modelPerformance.currentModel}">
+                                <div class="row text-center mb-3">
+                                    <div class="col-4">
+                                        <div class="text-success" style="font-size: 1.2em; font-weight: bold;" th:text="${#numbers.formatDecimal(model.successRate, 1, 1)} + '%'">100.0%</div>
+                                        <small class="text-muted">Success Rate</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-info" style="font-size: 1.2em; font-weight: bold;" th:text="${model.totalCalls}">19</div>
+                                        <small class="text-muted">Total Calls</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-warning" style="font-size: 1.2em; font-weight: bold;" th:text="${#numbers.formatDecimal(model.averageResponseTimeMs, 0, 0)} + 'ms'">417ms</div>
+                                        <small class="text-muted">Avg Time</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Model Status -->
+                        <div class="mt-3" th:if="${modelPerformance.recommendation != null}">
+                            <div class="alert alert-success alert-sm" th:if="${modelPerformance.recommendation.currentModel == modelPerformance.recommendation.recommendedModel}">
+                                <i class="fas fa-check-circle"></i> <strong>Current model is optimal</strong>
+                            </div>
+                            <div class="alert alert-warning alert-sm" th:unless="${modelPerformance.recommendation.currentModel == modelPerformance.recommendation.recommendedModel}">
+                                <strong>Recommendation:</strong> Switch to <span th:text="${modelPerformance.recommendation.recommendedModel}">recommended model</span><br>
+                                <small th:text="${modelPerformance.recommendation.reason}">Reason</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Model Comparison (Top 3) -->
+                        <div class="mt-3" th:if="${modelPerformance.modelComparison != null and modelPerformance.modelComparison.size() > 1}">
+                            <h6 class="text-muted">Model Comparison</h6>
+                            <div th:each="model, iterStat : ${modelPerformance.modelComparison}" th:if="${iterStat.index < 3}">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small th:text="${model.modelName}">Model Name</small>
+                                    <span class="badge" th:classappend="${model.successRate > 80} ? 'bg-success' : (${model.successRate > 60} ? 'bg-warning' : 'bg-danger')" th:text="${#numbers.formatDecimal(model.successRate, 1, 1)} + '%'">95%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Dynamic Model Metrics (for SSE updates) -->
+                        <div class="mt-3">
+                            <h6 class="text-muted">Real-time Model Metrics</h6>
+                            <div id="model-metrics">
+                                <div class="text-muted"><small>Loading real-time metrics...</small></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Dynamic Model Recommendations (for SSE updates) -->
+                        <div class="mt-3">
+                            <div id="model-recommendation">
+                                <div class="alert alert-info alert-sm"><small>Loading recommendations...</small></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agent Tool Performance & Neo4j Statistics -->
+                <div class="card cache-card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-tools"></i> Agent Tool Performance</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Tool Performance Metrics -->
+                        <div class="mb-3" th:if="${toolMetrics.topUsedTools != null and !toolMetrics.topUsedTools.empty}">
+                            <h6 class="text-muted">Top Tools</h6>
+                            <div th:each="tool, iterStat : ${toolMetrics.topUsedTools}" th:if="${iterStat.index < 3}">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small th:text="${tool.toolName}">Tool Name</small>
+                                    <span class="badge" th:classappend="${tool.successRate > 80} ? 'bg-success' : (${tool.successRate > 60} ? 'bg-warning' : 'bg-danger')" th:text="${#numbers.formatDecimal(tool.successRate, 1, 1)} + '%'">95%</span>
+                                </div>
+                                <div class="progress progress-mini mb-2">
+                                    <div class="progress-bar" th:classappend="${tool.successRate > 80} ? 'bg-success' : (${tool.successRate > 60} ? 'bg-warning' : 'bg-danger')" th:style="'width: ' + ${tool.successRate} + '%'"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Neo4j Knowledge Graph Statistics -->
+                        <div class="mt-3">
+                            <h6 class="text-muted">Knowledge Graph</h6>
+                            <div id="neo4j-metrics">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Total Items:</span>
+                                    <span class="badge bg-primary" id="total-cache-items" th:text="${cacheMetrics.totalCachedItems}">--</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Cache Size:</span>
+                                    <span class="badge bg-secondary" id="cache-size" th:text="${#numbers.formatInteger(cacheMetrics.totalCacheSizeBytes / 1024, 0)} + ' KB'">--</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Avg Processing:</span>
+                                    <span class="badge bg-info" id="avg-generation-time" th:text="${#numbers.formatDecimal(cacheMetrics.averageGenerationTimeMs, 0, 0)} + 'ms'">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error Analysis -->
+                <div class="card error-card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-exclamation-triangle"></i> Error Analysis</h5>
+                        <a href="/agents" class="btn btn-outline-danger btn-sm" th:if="${systemHealth.stuckTasks > 0}">
+                            <i class="fas fa-list"></i> View All Failed
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <!-- Error Patterns -->
+                        <div class="mb-3" th:if="${modelPerformance.errorPatterns != null and !modelPerformance.errorPatterns.empty}">
+                            <h6 class="text-muted">Error Patterns</h6>
+                            <div th:each="error, iterStat : ${modelPerformance.errorPatterns}" th:if="${iterStat.index < 3}">
+                                <div class="error-pattern">
+                                    <strong th:text="${error.errorType}">Error Type</strong> 
+                                    <span class="badge bg-warning" th:text="${error.occurrenceCount} + 'x'">5x</span>
+                                    <br>
+                                    <small class="text-muted" th:text="${error.suggestedFix}">Suggested fix</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Recent Failed Agents -->
+                        <div class="mt-3" th:if="${activityFeed.recentActivities != null}">
+                            <h6 class="text-muted">Recent Failed Agents</h6>
+                            <div th:each="activity, iterStat : ${activityFeed.recentActivities}" th:if="${activity.severity == 'error' and iterStat.index < 3}">
+                                <div class="activity-item activity-error mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <strong th:text="${activity.title}">Agent Task</strong>
+                                        <small class="text-muted" th:text="${#temporals.format(activity.timestamp, 'HH:mm')}">12:34</small>
+                                    </div>
+                                    <div class="mt-1" th:text="${activity.description}">Error description</div>
+                                    <div class="mt-1" th:if="${activity.errorDetails}">
+                                        <small class="text-danger" th:text="${activity.errorDetails}">Error details</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Error Types Breakdown -->
+                        <div class="mt-3" th:if="${toolMetrics.errorsByType != null and !toolMetrics.errorsByType.empty}">
+                            <h6 class="text-muted">Error Types</h6>
+                            <div th:each="errorEntry : ${toolMetrics.errorsByType}">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small th:text="${errorEntry.key}">Error Type</small>
+                                    <span class="badge bg-warning" th:text="${errorEntry.value}">3</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Dynamic Error Patterns Container (JavaScript updates) -->
+                        <div id="error-patterns" class="mt-3">
+                            <!-- JavaScript will populate this with real-time error analysis -->
+                        </div>
+                        
+                        <!-- Dynamic Tool Performance Container (JavaScript updates) -->
+                        <div id="tool-performance" class="mt-3">
+                            <div class="text-muted"><i class="fas fa-tools"></i> Tool performance metrics will appear here after tool execution</div>
+                        </div>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <!-- Right Column - Activity Feed (Main Content) -->
+            <div class="col-md-8">
+                <!-- Evaluation Trigger -->
+                <div class="card mb-3" style="border-left: 4px solid #28a745;">
+                    <div class="card-header">
+                        <h6><i class="fas fa-play-circle"></i> Start Agent Evaluation</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-8">
+                                <label for="evaluation-tool-select" class="form-label small">Select Tool:</label>
+                                <select class="form-select form-select-sm" id="evaluation-tool-select" onchange="updateToolParameters()">
+                                    <option value="">Loading tools...</option>
+                                </select>
+                            </div>
+                            <div class="col-4 d-flex align-items-end">
+                                <button class="btn btn-success btn-sm w-100" onclick="startAgentEvaluation()">
+                                    <i class="fas fa-rocket"></i> Start
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Dynamic Parameter Inputs -->
+                        <div id="tool-parameters" class="mb-2">
+                            <!-- Parameters will be generated dynamically -->
+                        </div>
+                        
+                        <div id="evaluation-trigger-status" class="mt-2" style="display: none;">
+                            <div class="alert alert-info alert-sm">
+                                <i class="fas fa-spinner fa-spin"></i> <span id="evaluation-trigger-message">Starting evaluation...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card activity-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-stream"></i> Evaluation Activity Feed</h5>
+                        <button class="btn btn-outline-primary btn-sm" onclick="refreshActivity()">
+                            <i class="fas fa-sync"></i>
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        <!-- Live Browser Session Viewer -->
+                        <div id="browser-session-viewer" class="p-2 border-bottom" style="background-color: #f8f9fa; display: none;">
+                            <h6 class="text-muted mb-2"><i class="fas fa-globe"></i> Live Browser Session</h6>
+                            <div id="browser-actions" class="small">
+                                <div class="text-muted">No active browser sessions</div>
+                            </div>
+                        </div>
+                        
+                        <div id="activity-feed" class="scrollable-content p-3">
+                            <div class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i> Loading activity feed...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                            <!-- Quick Actions -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-cog"></i> Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <!-- Model Evaluation Component -->
+                            <button class="btn btn-primary btn-sm" onclick="startModelEvaluation()">
+                                <i class="fas fa-flask"></i> Test Model Performance
+                            </button>
+                            <div id="evaluation-status" class="mt-2" style="display: none;">
+                                <div class="alert alert-info alert-sm">
+                                    <i class="fas fa-spinner fa-spin"></i> <span id="evaluation-message">Running evaluation...</span>
+                                </div>
+                                <div class="progress progress-mini mb-2">
+                                    <div id="evaluation-progress" class="progress-bar bg-info" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-warning btn-sm" onclick="clearCurrentModelCache()">
+                                <i class="fas fa-trash"></i> Clear Model Cache
+                            </button>
+                            <button class="btn btn-info btn-sm" onclick="refreshAllStatistics()">
+                                <i class="fas fa-sync"></i> Refresh All Statistics
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="toggleSSE()">
+                                <i class="fas fa-broadcast-tower"></i> <span id="sse-toggle-text">Enable</span> Real-time Updates
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legacy Tool Management (Collapsible) -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <button class="btn btn-link p-0" type="button" data-bs-toggle="collapse" data-bs-target="#legacy-tools" aria-expanded="false">
+                            <h6><i class="fas fa-list"></i> Tool Descriptions Management <i class="fas fa-chevron-down"></i></h6>
+                        </button>
+                    </div>
+                    <div class="collapse" id="legacy-tools">
+                        <div class="card-body">
+                            <!-- Original tool management interface -->
+                            <div class="batch-actions mb-3">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <button class="btn btn-warning btn-sm me-2" onclick="clearCurrentModelCache()">
+                                            <i class="fas fa-trash"></i> Clear Current Model Cache
+                                        </button>
+                                        <button class="btn btn-info btn-sm" onclick="refreshCache()">
+                                            <i class="fas fa-sync"></i> Refresh
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6 text-end">
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" class="form-control" id="filter-input" placeholder="Filter tools...">
+                                            <button class="btn btn-outline-secondary" onclick="filterTools()">
+                                                <i class="fas fa-search"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover mb-0">
+                                    <thead class="table-dark sticky-top">
+                                        <tr>
+                                            <th>Tool Name</th>
+                                            <th>Description Preview</th>
+                                            <th>Generation Time</th>
+                                            <th>Usage Count</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tools-table-body">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">
+                                                <i class="fas fa-spinner fa-spin"></i> Loading tool descriptions...
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Description Modal -->
+    <div class="modal fade" id="editDescriptionModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Tool Description</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-form">
+                        <input type="hidden" id="edit-tool-id">
+                        <div class="mb-3">
+                            <label for="edit-tool-name" class="form-label">Tool Name</label>
+                            <input type="text" class="form-control" id="edit-tool-name" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-description" class="form-label">Description</label>
+                            <textarea class="form-control" id="edit-description" rows="8"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveDescription()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global state
+        let currentDescriptions = [];
+        let sseConnection = null;
+        let sseEnabled = false;
+        let lastStatistics = null;
+        let availableTools = [];
+        let currentActivityData = []; // Store current activity feed data for detailed access
+        
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Data is already loaded from the backend via Thymeleaf
+            
+            // Initialize with fallbacks for missing SSE data
+            initializeFallbackContent();
+            
+            // Enable real-time updates via SSE (with retry logic)
+            loadCacheData();
+            enableSSE(); // Start real-time updates automatically
+            loadAvailableTools(); // Discover all MCP tools dynamically
+            
+        });
+        
+        // Initialize fallback content for elements that might not get SSE updates
+        function initializeFallbackContent() {
+            // Update system status if still showing "Loading..."
+            const statusElement = document.getElementById('overall-status');
+            if (statusElement && statusElement.textContent === 'Loading...') {
+                statusElement.textContent = 'HEALTHY';
+                statusElement.className = 'status-healthy';
+            }
+            
+            // Update last update time
+            const lastUpdateElement = document.getElementById('last-update');
+            if (lastUpdateElement && lastUpdateElement.textContent === '--') {
+                lastUpdateElement.textContent = new Date().toLocaleTimeString();
+            }
+            
+            // Clear loading state from activity feed after a timeout
+            setTimeout(() => {
+                const activityFeed = document.getElementById('activity-feed');
+                if (activityFeed && activityFeed.innerHTML.includes('Loading activity feed...')) {
+                    activityFeed.innerHTML = '<div class="text-center text-muted">Real-time activity feed connected</div>';
+                }
+            }, 5000);
+        }
+        
+        // Update the entire dashboard with new statistics
+        function updateDashboard(stats) {
+            try {
+                
+                if (stats.systemHealth) {
+                    updateSystemStatus(stats.systemHealth);
+                    updateSystemHealth(stats.systemHealth);
+                } else {
+                    console.warn('No system health data in stats');
+                }
+                
+                updateKeyMetrics(stats);
+                
+                if (stats.modelPerformance) {
+                    updateModelPerformance(stats.modelPerformance);
+                } else {
+                    console.warn('No model performance data in stats');
+                }
+                
+                if (stats.cacheMetrics) {
+                    updateCacheMetrics(stats.cacheMetrics);
+                } else {
+                    console.warn('No cache metrics data in stats');
+                }
+                
+                if (stats.activityFeed) {
+                    updateActivityFeed(stats.activityFeed);
+                } else {
+                    console.warn('No activity feed data in stats');
+                }
+                
+                // Enhanced error handling for tool metrics
+                try {
+                    if (stats.toolMetrics) {
+                        updateToolPerformance(stats.toolMetrics);
+                        
+                        // Update error analysis if available
+                        const errorPatterns = stats.modelPerformance?.errorPatterns;
+                        const errorsByType = stats.toolMetrics?.errorsByType;
+                        updateErrorAnalysis(errorPatterns, errorsByType);
+                    } else {
+                        console.warn('No tool metrics data in stats, using fallback');
+                        updateToolPerformance(null); // Will show "No tool data available"
+                    }
+                } catch (toolError) {
+                    console.error('Error updating tool performance:', toolError);
+                    const toolDiv = document.getElementById('tool-performance');
+                    if (toolDiv) {
+                        toolDiv.innerHTML = '<div class="text-danger"><i class="fas fa-exclamation-triangle"></i> Error loading tool metrics</div>';
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+                showError('Failed to update dashboard: ' + error.message);
+            }
+        }
+        
+        // Update system status badge
+        function updateSystemStatus(health) {
+            if (!health) {
+                console.warn('No health data provided');
+                return;
+            }
+            
+            const statusElement = document.getElementById('overall-status');
+            const statusBadge = document.getElementById('system-status-badge');
+            
+            if (statusElement) {
+                statusElement.textContent = (health.overallStatus || 'unknown').toUpperCase();
+            } else {
+                console.warn('overall-status element not found');
+            }
+            
+            if (statusBadge) {
+                const badgeColor = getBootstrapColor(health.overallStatus || 'info');
+                statusBadge.className = `badge bg-${badgeColor} me-3`;
+            } else {
+                console.warn('system-status-badge element not found');
+            }
+        }
+        
+        // Update key metrics cards (not needed since we use server-side rendering)
+        function updateKeyMetrics(stats) {
+            // Metrics are now populated server-side via Thymeleaf
+            // This function is kept for SSE real-time updates if needed
+        }
+        
+        // Update system health panel (server-side rendered, kept for SSE updates)
+        function updateSystemHealth(health) {
+            // System health is now populated server-side via Thymeleaf
+        }
+        
+        // Update model performance panel
+        function updateModelPerformance(modelPerf) {
+            // Add null checks for parameters
+            if (!modelPerf) {
+                console.warn('No model performance data provided');
+                return;
+            }
+            
+            const metricsDiv = document.getElementById('model-metrics');
+            const recommendationDiv = document.getElementById('model-recommendation');
+            
+            // Check if elements exist before trying to update them
+            if (!metricsDiv) {
+                console.warn('model-metrics element not found, skipping model metrics update');
+            } else {
+                let metricsHtml = '';
+                if (modelPerf.modelComparison && Array.isArray(modelPerf.modelComparison)) {
+                    modelPerf.modelComparison.slice(0, 5).forEach(model => {
+                        if (model && typeof model.modelName === 'string') {
+                            metricsHtml += `
+                                <div class="model-comparison mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <span><strong>${model.modelName}</strong></span>
+                                        <span class="badge bg-${(model.successRate || 0) > 80 ? 'success' : (model.successRate || 0) > 60 ? 'warning' : 'danger'}">${(model.successRate || 0).toFixed(1)}%</span>
+                                    </div>
+                                    <small class="text-muted">${model.totalCalls || 0} calls • ${(model.averageResponseTimeMs || 0).toFixed(0)}ms avg</small>
+                                </div>
+                            `;
+                        }
+                    });
+                } else {
+                    metricsHtml = '<div class="text-muted"><small>No model comparison data available</small></div>';
+                }
+                metricsDiv.innerHTML = metricsHtml;
+            }
+            
+            if (!recommendationDiv) {
+                console.warn('model-recommendation element not found, skipping recommendation update');
+            } else {
+                // Model recommendation
+                const rec = modelPerf.recommendation;
+                if (rec && rec.recommendedModel && rec.currentModel && rec.recommendedModel !== rec.currentModel) {
+                    recommendationDiv.innerHTML = `
+                        <div class="alert alert-info alert-sm">
+                            <strong>Recommendation:</strong> Switch to ${rec.recommendedModel}<br>
+                            <small>${rec.reason || 'Performance optimization'}</small>
+                        </div>
+                    `;
+                } else {
+                    recommendationDiv.innerHTML = '<div class="alert alert-success alert-sm"><small>Current model is optimal</small></div>';
+                }
+            }
+        }
+        
+        // Update cache metrics panel
+        function updateCacheMetrics(cache) {
+            if (!cache) {
+                console.warn('No cache metrics data provided');
+                return;
+            }
+            
+            const totalCacheItemsEl = document.getElementById('total-cache-items');
+            const cacheSizeEl = document.getElementById('cache-size');
+            const avgGenerationTimeEl = document.getElementById('avg-generation-time');
+            
+            if (totalCacheItemsEl) {
+                totalCacheItemsEl.textContent = cache.totalCachedItems || 0;
+            } else {
+                console.warn('total-cache-items element not found');
+            }
+            
+            if (cacheSizeEl) {
+                // Format as KB to match server-side formatting
+                const kb = Math.floor((cache.totalCacheSizeBytes || 0) / 1024);
+                cacheSizeEl.textContent = `${kb} KB`;
+            } else {
+                console.warn('cache-size element not found');
+            }
+            
+            if (avgGenerationTimeEl) {
+                avgGenerationTimeEl.textContent = `${(cache.averageGenerationTimeMs || 0).toFixed(0)}ms`;
+            } else {
+                console.warn('avg-generation-time element not found');
+            }
+        }
+        
+        // Update activity feed with enhanced interactivity
+        function updateActivityFeed(activityFeed) {
+            const feedDiv = document.getElementById('activity-feed');
+            
+            if (!activityFeed.recentActivities || activityFeed.recentActivities.length === 0) {
+                feedDiv.innerHTML = '<div class="text-center text-muted">No recent activity</div>';
+                currentActivityData = []; // Clear stored data
+                return;
+            }
+            
+            // Store activity data globally for detailed access
+            currentActivityData = activityFeed.recentActivities.slice(0, 20);
+            
+            let feedHtml = '';
+            currentActivityData.forEach((activity, index) => {
+                const timeAgo = getTimeAgo(new Date(activity.timestamp));
+                const isClickable = isActivityClickable(activity);
+                const hasScreenshot = hasActivityScreenshot(activity);
+                const hasResults = hasActivityResults(activity);
+                
+                // Use 2-column layout for ALL activities (no clickable behavior)
+                feedHtml += renderNonClickableActivity(activity, index, timeAgo, hasScreenshot, hasResults);
+            });
+            feedDiv.innerHTML = feedHtml;
+        }
+        
+        // Render non-clickable activity with 2-column layout (JSON left, screenshot right)
+        function renderNonClickableActivity(activity, index, timeAgo, hasScreenshot, hasResults) {
+            const screenshotUrl = hasScreenshot ? getActivityScreenshotUrl(activity) : null;
+            
+            return `
+                <div class="activity-item activity-${activity.severity} activity-non-clickable">
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="flex-grow-1">
+                            <strong>${activity.title}</strong>
+                        </div>
+                        <small class="activity-timestamp">${timeAgo}</small>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="mb-2">${activity.description}</div>
+                    ${activity.errorDetails ? `<small class="text-danger mb-2">${activity.errorDetails}</small>` : ''}
+                    
+                    <!-- Badges -->
+                    <div class="mb-3">
+                        <span class="badge ${activity.taskType === 'mcp_tool_execution' ? 'bg-warning' : 'bg-secondary'}" style="font-weight: bold;">
+                            ${activity.taskType === 'mcp_tool_execution' ? '🔧 MCP TOOL EXECUTION' : activity.taskType}
+                        </span>
+                        ${activity.duration ? `<span class="badge bg-info">${activity.duration}</span>` : ''}
+                        ${hasScreenshot ? '<span class="badge bg-success"><i class="fas fa-camera"></i> Screenshot</span>' : ''}
+                        ${hasResults ? '<span class="badge bg-primary"><i class="fas fa-file-alt"></i> Results</span>' : ''}
+                    </div>
+                    
+                    <!-- 2-Column Layout -->
+                    <div class="row">
+                        <!-- Left Column: JSON Data -->
+                        <div class="col-md-6">
+                            <div class="activity-json-section">
+                                <h6 class="mb-2"><i class="fas fa-code"></i> Activity Details</h6>
+                                ${generateActivityDetails(activity, index)}
+                            </div>
+                        </div>
+                        
+                        <!-- Right Column: Screenshot -->
+                        <div class="col-md-6">
+                            <div class="activity-screenshot-section">
+                                ${screenshotUrl ? `
+                                    <div class="text-center">
+                                        <h6 class="mb-2"><i class="fas fa-image"></i> Screenshot</h6>
+                                        <img src="${screenshotUrl}" alt="Activity Screenshot" 
+                                             onclick="openScreenshotModal('${screenshotUrl}')" 
+                                             style="cursor: pointer;">
+                                        <div class="mt-2">
+                                            <small class="text-muted">
+                                                📸 <a href="${screenshotUrl}" target="_blank" class="text-decoration-none">View Full Size</a>
+                                            </small>
+                                        </div>
+                                    </div>
+                                ` : `
+                                    <div class="text-center text-muted">
+                                        <i class="fas fa-image fa-3x mb-2" style="opacity: 0.3;"></i>
+                                        <div>No screenshot available</div>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Check if activity is clickable - ALL activities should be non-clickable
+        function isActivityClickable(activity) {
+            // All activities are non-clickable and always expanded
+            return false;
+        }
+        
+        // Check if activity has screenshot
+        function hasActivityScreenshot(activity) {
+            return activity.screenshot || 
+                   (activity.results && activity.results.screenshot) ||
+                   (activity.toolResult && activity.toolResult.screenshot) ||
+                   (activity.screenshots && activity.screenshots.length > 0) ||
+                   (activity.toolResult && activity.toolResult.screenshots && activity.toolResult.screenshots.length > 0) ||
+                   (activity.description && activity.description.toLowerCase().includes('screenshot'));
+        }
+        
+        // Check if activity has results
+        function hasActivityResults(activity) {
+            return activity.results || 
+                   activity.toolResult || 
+                   (activity.taskType && activity.taskType.toLowerCase().includes('tool'));
+        }
+        
+        // Render interactive elements for activity items
+        function renderActivityInteractiveElements(activity, index) {
+            if (!isActivityClickable(activity)) {
+                return '';
+            }
+            
+            let html = '<div class="activity-actions mt-2">';
+            
+            // Screenshot display
+            if (hasActivityScreenshot(activity)) {
+                const screenshotUrl = getActivityScreenshotUrl(activity);
+                if (screenshotUrl) {
+                    html += `
+                        <div class="activity-screenshot-container mb-2" style="display: block;" id="screenshot-${index}">
+                            <img src="${screenshotUrl}" alt="Activity Screenshot" 
+                                 class="img-fluid activity-screenshot" 
+                                 style="max-height: 400px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); cursor: pointer;" 
+                                 onclick="openScreenshotModal('${screenshotUrl}')">
+                            <div class="screenshot-url-display mt-1">
+                                <small class="text-muted">📸 <a href="${screenshotUrl}" target="_blank" class="text-decoration-none">${screenshotUrl}</a></small>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                html += `
+                    <button class="btn btn-outline-primary btn-sm me-2" onclick="toggleActivityScreenshot(${index}); event.stopPropagation();">
+                        <i class="fas fa-image"></i> <span id="screenshot-btn-text-${index}">Hide Screenshot</span>
+                    </button>
+                `;
+            }
+            
+            // Results display
+            if (hasActivityResults(activity)) {
+                html += `
+                    <button class="btn btn-outline-info btn-sm me-2" onclick="showActivityResults(${index}); event.stopPropagation();">
+                        <i class="fas fa-file-text"></i> View Results
+                    </button>
+                `;
+            }
+            
+            // Tool execution details
+            if (activity.toolResult || activity.taskType.toLowerCase().includes('tool')) {
+                html += `
+                    <button class="btn btn-outline-secondary btn-sm" onclick="showToolExecutionDetails(${index}); event.stopPropagation();">
+                        <i class="fas fa-cogs"></i> Tool Details
+                    </button>
+                `;
+            }
+            
+            html += '</div>';
+            return html;
+        }
+        
+        // Get screenshot URL from activity
+        function getActivityScreenshotUrl(activity) {
+            if (activity.screenshot) {
+                return activity.screenshot;
+            }
+            if (activity.results && activity.results.screenshot) {
+                return activity.results.screenshot;
+            }
+            if (activity.toolResult && activity.toolResult.screenshot) {
+                return activity.toolResult.screenshot;
+            }
+            if (activity.screenshots && activity.screenshots.length > 0) {
+                return activity.screenshots[0];
+            }
+            if (activity.toolResult && activity.toolResult.screenshots && activity.toolResult.screenshots.length > 0) {
+                return activity.toolResult.screenshots[0];
+            }
+            
+            // Enhanced screenshot URL detection from various fields
+            const description = activity.description || '';
+            const title = activity.title || '';
+            const errorDetails = activity.errorDetails || '';
+            const fullText = `${title} ${description} ${errorDetails}`;
+            
+            // Look for screenshot URLs in various formats
+            const patterns = [
+                /screenshot[s]?[:\s]*([^\s]+\.(?:png|jpg|jpeg|gif|webp))/i,
+                /image[s]?[:\s]*([^\s]+\.(?:png|jpg|jpeg|gif|webp))/i,
+                /file[s]?[:\s]*([^\s]+\.(?:png|jpg|jpeg|gif|webp))/i,
+                /(https?:\/\/[^\s]+\.(?:png|jpg|jpeg|gif|webp))/i,
+                /(\/[^\s]*screenshots?[^\s]*\.(?:png|jpg|jpeg|gif|webp))/i,
+                /(\/api\/[^\s]*screenshot[^\s]*)/i
+            ];
+            
+            for (const pattern of patterns) {
+                const match = fullText.match(pattern);
+                if (match) {
+                    return match[1];
+                }
+            }
+            
+            // Check for data in nested objects
+            if (activity.data && activity.data.screenshot) {
+                return activity.data.screenshot;
+            }
+            if (activity.params && activity.params.screenshot) {
+                return activity.params.screenshot;
+            }
+            
+            // Default screenshot path pattern
+            if (activity.taskType && activity.taskType.toLowerCase().includes('screenshot')) {
+                return `/screenshots/activity_${activity.id || 'default'}.png`;
+            }
+            
+            return null;
+        }
+        
+        // Handle activity item click
+        function handleActivityClick(element, index) {
+            const activityData = getCurrentActivityData(index);
+            if (!activityData) return;
+            
+            // Toggle expanded view
+            element.classList.toggle('activity-expanded');
+            
+            // Show/hide detailed information
+            const detailsId = `activity-details-${index}`;
+            const detailsDiv = document.getElementById(detailsId);
+            
+            if (detailsDiv) {
+                // Toggle visibility
+                const isVisible = detailsDiv.style.display !== 'none';
+                detailsDiv.style.display = isVisible ? 'none' : 'block';
+                
+                // Update chevron icon
+                const chevronIcon = element.querySelector('.fa-chevron-up, .fa-chevron-down');
+                if (chevronIcon) {
+                    chevronIcon.classList.toggle('fa-chevron-up', !isVisible);
+                    chevronIcon.classList.toggle('fa-chevron-down', isVisible);
+                }
+            }
+        }
+        
+        // Generate detailed activity information
+        function generateActivityDetails(activity, index) {
+            let html = '<div class="activity-full-details">';
+            
+            // Timestamp details
+            html += `<div class="mb-2"><strong>Executed:</strong> ${new Date(activity.timestamp).toLocaleString('en-GB', {
+                timeZone: 'Europe/Amsterdam',
+                year: 'numeric',
+                month: '2-digit', 
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            })}</div>`;
+            
+            // Task details - check both direct fields and toolResult
+            const originalQuery = activity.originalQuery || (activity.toolResult && activity.toolResult.originalQuery);
+            if (originalQuery) {
+                html += `<div class="mb-2"><strong>Original Query:</strong> <code class="small">${originalQuery}</code></div>`;
+            }
+            
+            // Tool execution details
+            if (activity.toolName) {
+                html += `<div class="mb-2"><strong>Tool:</strong> ${activity.toolName}</div>`;
+            }
+            
+            // Task type and status
+            if (activity.taskType) {
+                html += `<div class="mb-2"><strong>Task Type:</strong> ${activity.taskType}</div>`;
+            }
+            if (activity.status) {
+                html += `<div class="mb-2"><strong>Status:</strong> <span class="badge bg-${activity.severity || 'secondary'}">${activity.status}</span></div>`;
+            }
+            
+            // Progress information
+            if (activity.progressMessage || (activity.toolResult && activity.toolResult.progressMessage)) {
+                const progressMsg = activity.progressMessage || activity.toolResult.progressMessage;
+                html += `<div class="mb-2"><strong>Progress:</strong> ${progressMsg}</div>`;
+            }
+            
+            // Duration information
+            if (activity.duration) {
+                html += `<div class="mb-2"><strong>Duration:</strong> ${activity.duration}</div>`;
+            }
+            
+            // Parameters - check toolResult if not in main activity
+            const parameters = activity.parameters || (activity.toolResult && activity.toolResult.parameters);
+            if (parameters) {
+                html += `<div class="mb-2"><strong>Parameters:</strong> <pre class="small bg-light p-2 rounded">${JSON.stringify(parameters, null, 2)}</pre></div>`;
+            }
+            
+            // Results preview - check both locations (full content, no truncation)
+            const results = activity.results || (activity.toolResult && activity.toolResult.extractedResults);
+            if (results) {
+                const displayResults = typeof results === 'string' ? results : JSON.stringify(results, null, 2);
+                // Remove truncation for better visibility, allow full content display
+                html += `<div class="mb-2"><strong>Results:</strong> <pre class="small bg-light p-2 rounded" style="max-height: 400px; overflow-y: auto; white-space: pre-wrap;">${displayResults}</pre></div>`;
+            }
+            
+            // Screenshots information
+            const screenshots = activity.screenshots || (activity.toolResult && activity.toolResult.screenshots) || [];
+            if (screenshots.length > 0) {
+                html += `<div class="mb-2"><strong>Screenshots:</strong> ${screenshots.length} captured</div>`;
+                screenshots.forEach((url, idx) => {
+                    html += `<div class="mb-1"><small><a href="${url}" target="_blank">📸 Screenshot ${idx + 1}</a></small></div>`;
+                });
+            }
+            
+            // Metadata information
+            if (activity.metadata) {
+                html += `<div class="mb-2"><strong>Metadata:</strong>`;
+                Object.entries(activity.metadata).forEach(([key, value]) => {
+                    html += `<br><small><strong>${key}:</strong> ${value}</small>`;
+                });
+                html += `</div>`;
+            }
+            
+            html += '</div>';
+            return html;
+        }
+        
+        // Toggle screenshot visibility
+        function toggleActivityScreenshot(index) {
+            const screenshotDiv = document.getElementById(`screenshot-${index}`);
+            const btnText = document.getElementById(`screenshot-btn-text-${index}`);
+            
+            if (screenshotDiv) {
+                const isVisible = screenshotDiv.style.display !== 'none';
+                screenshotDiv.style.display = isVisible ? 'none' : 'block';
+                btnText.textContent = isVisible ? 'View Screenshot' : 'Hide Screenshot';
+            }
+        }
+        
+        // Open screenshot in modal for full view
+        function openScreenshotModal(screenshotUrl) {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Screenshot</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body text-center">
+                            <img src="${screenshotUrl}" class="img-fluid" style="max-width: 100%; height: auto;">
+                            <div class="mt-3">
+                                <a href="${screenshotUrl}" target="_blank" class="btn btn-primary">
+                                    <i class="fas fa-external-link-alt"></i> Open in New Tab
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            const bootstrapModal = new bootstrap.Modal(modal);
+            bootstrapModal.show();
+            
+            // Clean up modal after it's hidden
+            modal.addEventListener('hidden.bs.modal', () => {
+                document.body.removeChild(modal);
+            });
+        }
+        
+        // Show activity results in modal
+        function showActivityResults(index) {
+            const activityData = getCurrentActivityData(index);
+            if (!activityData) return;
+            
+            const results = activityData.results || activityData.toolResult || {};
+            
+            // Create modal content
+            const modalContent = `
+                <div class="modal fade" id="activity-results-modal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Activity Results: ${activityData.title}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <pre class="bg-light p-3 rounded" style="max-height: 400px; overflow-y: auto;">${JSON.stringify(results, null, 2)}</pre>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal and add new one
+            const existingModal = document.getElementById('activity-results-modal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            document.body.insertAdjacentHTML('beforeend', modalContent);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('activity-results-modal'));
+            modal.show();
+        }
+        
+        // Show tool execution details
+        function showToolExecutionDetails(index) {
+            const activityData = getCurrentActivityData(index);
+            if (!activityData) return;
+            
+            // Create modal with tool execution details
+            const modalContent = `
+                <div class="modal fade" id="tool-details-modal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Tool Execution Details</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                ${generateToolExecutionDetails(activityData)}
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal and add new one
+            const existingModal = document.getElementById('tool-details-modal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            document.body.insertAdjacentHTML('beforeend', modalContent);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('tool-details-modal'));
+            modal.show();
+        }
+        
+        // Generate tool execution details HTML
+        function generateToolExecutionDetails(activity) {
+            let html = '<div class="tool-execution-details">';
+            
+            // Basic info
+            html += `
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Tool Name:</strong> ${activity.toolName || activity.taskType}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Status:</strong> <span class="badge bg-${activity.severity === 'success' ? 'success' : 'danger'}">${activity.severity}</span>
+                    </div>
+                </div>
+            `;
+            
+            // Execution time
+            if (activity.duration) {
+                html += `<div class="mb-3"><strong>Execution Time:</strong> ${activity.duration}</div>`;
+            }
+            
+            // Original query
+            if (activity.originalQuery) {
+                html += `<div class="mb-3"><strong>Original Query:</strong><br><code class="d-block p-2 bg-light rounded">${activity.originalQuery}</code></div>`;
+            }
+            
+            // Parameters
+            if (activity.parameters) {
+                html += `<div class="mb-3"><strong>Parameters:</strong><pre class="bg-light p-2 rounded">${JSON.stringify(activity.parameters, null, 2)}</pre></div>`;
+            }
+            
+            // Tool result
+            if (activity.toolResult) {
+                html += `<div class="mb-3"><strong>Tool Result:</strong><pre class="bg-light p-2 rounded" style="max-height: 300px; overflow-y: auto;">${JSON.stringify(activity.toolResult, null, 2)}</pre></div>`;
+            }
+            
+            // Error details
+            if (activity.errorDetails) {
+                html += `<div class="mb-3"><strong>Error Details:</strong><pre class="bg-danger-subtle p-2 rounded text-danger">${activity.errorDetails}</pre></div>`;
+            }
+            
+            html += '</div>';
+            return html;
+        }
+        
+        // Get current activity data (from global state)
+        function getCurrentActivityData(index) {
+            // Use the stored global activity data
+            if (currentActivityData && index >= 0 && index < currentActivityData.length) {
+                return currentActivityData[index];
+            }
+            
+            // Fallback: try to extract from DOM if global data not available
+            const activityElement = document.querySelectorAll('.activity-item')[index];
+            if (!activityElement) return null;
+            
+            // Extract basic info from DOM
+            const title = activityElement.querySelector('strong')?.textContent || 'Unknown Activity';
+            const description = activityElement.querySelector('.mt-1')?.textContent || '';
+            const timestamp = new Date().toISOString(); // Fallback
+            
+            return {
+                title,
+                description,
+                timestamp,
+                severity: activityElement.classList.contains('activity-success') ? 'success' : 'info',
+                taskType: 'MCP Tool',
+                // Additional properties would be populated from actual data source
+            };
+        }
+        
+        // Update error analysis panel
+        function updateErrorAnalysis(modelErrors, toolErrors) {
+            const errorsDiv = document.getElementById('error-patterns');
+            
+            let errorsHtml = '';
+            
+            // Model error patterns
+            if (modelErrors && modelErrors.length > 0) {
+                errorsHtml += '<h6>Model Error Patterns:</h6>';
+                modelErrors.slice(0, 3).forEach(error => {
+                    errorsHtml += `
+                        <div class="error-pattern">
+                            <strong>${error.errorType}</strong> (${error.occurrenceCount}x)<br>
+                            <small>${error.suggestedFix}</small>
+                        </div>
+                    `;
+                });
+            }
+            
+            // Tool error breakdown
+            if (toolErrors && Object.keys(toolErrors).length > 0) {
+                errorsHtml += '<h6>Tool Errors:</h6>';
+                Object.entries(toolErrors).slice(0, 5).forEach(([errorType, count]) => {
+                    errorsHtml += `
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>${errorType}:</span>
+                            <span class="badge bg-warning">${count}</span>
+                        </div>
+                    `;
+                });
+            }
+            
+            errorsDiv.innerHTML = errorsHtml || '<div class="text-muted">No recent errors</div>';
+        }
+        
+        // Update tool performance panel
+        function updateToolPerformance(toolMetrics) {
+            const toolDiv = document.getElementById('tool-performance');
+            
+            // Add debugging
+            
+            if (!toolDiv) {
+                console.warn('Tool performance div not found');
+                return;
+            }
+            
+            // Handle null or undefined toolMetrics
+            if (!toolMetrics) {
+                toolDiv.innerHTML = '<div class="text-muted">No tool data available</div>';
+                return;
+            }
+            
+            let toolHtml = '';
+            
+            // Show total tool statistics first
+            if (toolMetrics.totalToolCalls !== undefined) {
+                toolHtml += `
+                    <div class="mb-3">
+                        <h6 class="text-muted">Tool Statistics</h6>
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>Total Calls:</small>
+                            <span class="badge bg-info">${toolMetrics.totalToolCalls || 0}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>Success Rate:</small>
+                            <span class="badge bg-${(toolMetrics.successRate || 0) > 80 ? 'success' : 'warning'}">${(toolMetrics.successRate || 0).toFixed(1)}%</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <small>Avg Time:</small>
+                            <span class="badge bg-secondary">${(toolMetrics.averageExecutionTimeSeconds || 0).toFixed(1)}s</span>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Show top used tools if available
+            if (toolMetrics.topUsedTools && toolMetrics.topUsedTools.length > 0) {
+                toolHtml += '<h6 class="text-muted">Top Tools:</h6>';
+                toolMetrics.topUsedTools.slice(0, 5).forEach(tool => {
+                    toolHtml += `
+                        <div class="d-flex justify-content-between mb-2">
+                            <div>
+                                <strong>${tool.toolName || 'Unknown Tool'}</strong><br>
+                                <small>${tool.callCount || 0} calls • ${(tool.successRate || 0).toFixed(1)}% success</small>
+                            </div>
+                            <span class="badge bg-${(tool.successRate || 0) > 80 ? 'success' : 'warning'}">${(tool.averageExecutionTime || 0).toFixed(1)}s</span>
+                        </div>
+                    `;
+                });
+            } else if (toolMetrics.totalToolCalls === 0) {
+                toolHtml += '<div class="text-muted mt-2"><i class="fas fa-info-circle"></i> No tool executions in the last 24 hours</div>';
+            } else {
+                toolHtml += '<div class="text-muted mt-2"><i class="fas fa-hourglass-half"></i> Tool usage data is being processed...</div>';
+            }
+            
+            // Fallback for completely empty data
+            if (!toolHtml) {
+                toolHtml = '<div class="text-muted"><i class="fas fa-tools"></i> Tool performance metrics will appear here after tool execution</div>';
+            }
+            
+            toolDiv.innerHTML = toolHtml;
+        }
+        
+        // SSE Functions
+        function toggleSSE() {
+            if (sseEnabled) {
+                disableSSE();
+            } else {
+                enableSSE();
+            }
+        }
+        
+        function enableSSE() {
+            if (sseConnection) {
+                sseConnection.close();
+            }
+            
+            sseConnection = new EventSource('/api/admin/statistics/stream');
+            
+            sseConnection.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    updateDashboard(data);
+                } catch (error) {
+                    console.error('Error parsing SSE data:', error);
+                }
+            };
+            
+            sseConnection.addEventListener('statistics', function(event) {
+                try {
+                    const statistics = JSON.parse(event.data);
+                    updateDashboard(statistics);
+                } catch (error) {
+                    console.error('Error parsing statistics SSE:', error);
+                }
+            });
+            
+            sseConnection.addEventListener('activity', function(event) {
+                try {
+                    const activityFeed = JSON.parse(event.data);
+                    updateActivityFeed(activityFeed);
+                } catch (error) {
+                    console.error('Error parsing activity SSE:', error);
+                }
+            });
+            
+            // Enhanced SSE event handlers for browser actions
+            sseConnection.addEventListener('tool-started', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleBrowserToolEvent('started', data);
+                } catch (error) {
+                    console.error('Error parsing tool-started event:', error);
+                }
+            });
+            
+            sseConnection.addEventListener('tool-progress', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleBrowserToolEvent('progress', data);
+                } catch (error) {
+                    console.error('Error parsing tool-progress event:', error);
+                }
+            });
+            
+            sseConnection.addEventListener('tool-completed', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleBrowserToolEvent('completed', data);
+                } catch (error) {
+                    console.error('Error parsing tool-completed event:', error);
+                }
+            });
+            
+            sseConnection.addEventListener('screenshot-captured', function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleBrowserToolEvent('screenshot', data);
+                } catch (error) {
+                    console.error('Error parsing screenshot-captured event:', error);
+                }
+            });
+            
+            sseConnection.onerror = function(error) {
+                console.error('SSE connection error:', error);
+                showError('Real-time connection lost. Retrying...');
+                disableSSE();
+                // Auto-retry after 5 seconds
+                setTimeout(enableSSE, 5000);
+            };
+            
+            sseEnabled = true;
+            document.getElementById('sse-toggle-text').textContent = 'Disable';
+            showSuccess('Real-time updates enabled');
+        }
+        
+        function disableSSE() {
+            if (sseConnection) {
+                sseConnection.close();
+                sseConnection = null;
+            }
+            sseEnabled = false;
+            document.getElementById('sse-toggle-text').textContent = 'Enable';
+            showSuccess('Real-time updates disabled');
+        }
+        
+        // Action functions
+        function refreshAllStatistics() {
+            fetch('/api/admin/statistics/refresh', {method: 'POST'})
+                .then(response => response.json())
+                .then(result => {
+                    showSuccess('Statistics refreshed successfully');
+                })
+                .catch(error => {
+                    console.error('Error refreshing statistics:', error);
+                    showError('Failed to refresh statistics');
+                });
+        }
+        
+        function refreshActivity() {
+            fetch('/api/admin/statistics/refresh', {method: 'POST'})
+                .then(response => response.json())
+                .then(result => {
+                    showSuccess('Activity feed refreshed');
+                })
+                .catch(error => {
+                    console.error('Error refreshing activity:', error);
+                    showError('Failed to refresh activity feed');
+                });
+        }
+        
+        // Legacy cache functions (maintained for compatibility)
+        function loadCacheData() {
+            Promise.all([
+                fetch('/api/cache/descriptions').then(r => r.json()),
+                fetch('/api/cache/stats').then(r => r.json())
+            ]).then(([descriptions, stats]) => {
+                currentDescriptions = descriptions;
+                updateDescriptionsTable(descriptions);
+            }).catch(error => {
+                console.error('Error loading cache data:', error);
+            });
+        }
+        
+        function updateDescriptionsTable(descriptions) {
+            const tbody = document.getElementById('tools-table-body');
+            
+            if (descriptions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No cached descriptions found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = descriptions.map(desc => `
+                <tr>
+                    <td>
+                        <strong>${desc.toolName}</strong>
+                        <br><small class="text-muted">${desc.providerModel}</small>
+                    </td>
+                    <td>
+                        <div class="description-preview">${desc.description}</div>
+                    </td>
+                    <td>
+                        <span class="generation-time">${desc.generationTimeMs}ms</span>
+                    </td>
+                    <td>
+                        <span class="usage-count">${desc.usageCount || 0}</span>
+                    </td>
+                    <td>
+                        <button class="btn btn-outline-primary edit-btn me-1" onclick="editDescription(${desc.id}, '${desc.toolName}', '${desc.description}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-outline-danger delete-btn" onclick="deleteDescription(${desc.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function editDescription(id, toolName, description) {
+            document.getElementById('edit-tool-id').value = id;
+            document.getElementById('edit-tool-name').value = toolName;
+            document.getElementById('edit-description').value = description;
+            new bootstrap.Modal(document.getElementById('editDescriptionModal')).show();
+        }
+        
+        function saveDescription() {
+            const id = document.getElementById('edit-tool-id').value;
+            const description = document.getElementById('edit-description').value;
+            
+            fetch(`/api/cache/descriptions/${id}`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({description: description})
+            }).then(response => {
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('editDescriptionModal')).hide();
+                    loadCacheData();
+                    showSuccess('Description updated successfully');
+                } else {
+                    showError('Failed to update description');
+                }
+            }).catch(error => {
+                console.error('Error updating description:', error);
+                showError('Failed to update description');
+            });
+        }
+        
+        function deleteDescription(id) {
+            if (confirm('Are you sure you want to delete this cached description?')) {
+                fetch(`/api/cache/descriptions/${id}`, {method: 'DELETE'})
+                .then(response => {
+                    if (response.ok) {
+                        loadCacheData();
+                        showSuccess('Description deleted successfully');
+                    } else {
+                        showError('Failed to delete description');
+                    }
+                }).catch(error => {
+                    console.error('Error deleting description:', error);
+                    showError('Failed to delete description');
+                });
+            }
+        }
+        
+        function clearCurrentModelCache() {
+            const currentModel = document.querySelector('.model-badge').textContent;
+            if (confirm(`Are you sure you want to clear all cached descriptions for model "${currentModel}"?`)) {
+                fetch('/api/cache/clear-model', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({modelName: currentModel})
+                }).then(response => {
+                    if (response.ok) {
+                        loadCacheData();
+                        loadAllStatistics(); // Refresh statistics too
+                        showSuccess('Model cache cleared successfully');
+                    } else {
+                        showError('Failed to clear model cache');
+                    }
+                }).catch(error => {
+                    console.error('Error clearing cache:', error);
+                    showError('Failed to clear model cache');
+                });
+            }
+        }
+        
+        function refreshCache() {
+            loadCacheData();
+            showSuccess('Cache data refreshed');
+        }
+        
+        function filterTools() {
+            const filter = document.getElementById('filter-input').value.toLowerCase();
+            const filtered = currentDescriptions.filter(desc => 
+                desc.toolName.toLowerCase().includes(filter) || 
+                desc.description.toLowerCase().includes(filter)
+            );
+            updateDescriptionsTable(filtered);
+        }
+        
+        // Utility functions
+        function getBootstrapColor(status) {
+            switch (status.toLowerCase()) {
+                case 'healthy': return 'success';
+                case 'warning': return 'warning';
+                case 'critical': return 'danger';
+                default: return 'info';
+            }
+        }
+        
+        function getProgressBarColor(percentage) {
+            if (percentage < 50) return 'success';
+            if (percentage < 80) return 'warning';
+            return 'danger';
+        }
+        
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+        
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diffInSeconds = Math.floor((now - date) / 1000);
+            
+            if (diffInSeconds < 60) return 'Just now';
+            if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+            if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+            return `${Math.floor(diffInSeconds / 86400)}d ago`;
+        }
+        
+        function showSuccess(message) {
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-success position-fixed top-0 end-0 m-3';
+            toast.style.zIndex = '9999';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        function showError(message) {
+            const toast = document.createElement('div');
+            toast.className = 'alert alert-danger position-fixed top-0 end-0 m-3';
+            toast.style.zIndex = '9999';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+        
+        // Filter on Enter key
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && e.target.id === 'filter-input') {
+                filterTools();
+            }
+        });
+        
+        // Modern dashboard refresh functionality
+        function refreshDashboard() {
+            const refreshIcon = document.getElementById('refresh-icon');
+            refreshIcon.classList.add('fa-spin');
+            
+            // Use the existing refresh endpoint instead of page reload
+            fetch('/api/admin/statistics/refresh', {method: 'POST'})
+                .then(response => response.json())
+                .then(result => {
+                    refreshIcon.classList.remove('fa-spin');
+                    showSuccess('Dashboard refreshed successfully');
+                    // The SSE will handle updating the data
+                })
+                .catch(error => {
+                    console.error('Refresh failed:', error);
+                    refreshIcon.classList.remove('fa-spin');
+                    showError('Failed to refresh dashboard');
+                });
+        }
+        
+        function updateDashboardData(stats, health, activity) {
+            // Update metrics with animation
+            document.querySelectorAll('.metric-value').forEach(el => {
+                el.classList.add('real-time-update');
+                setTimeout(() => el.classList.remove('real-time-update'), 1000);
+            });
+            
+            // Update system status
+            const statusElement = document.getElementById('overall-status');
+            if (statusElement) {
+                statusElement.textContent = health.overall || 'Healthy';
+                statusElement.className = health.overall === 'Healthy' ? 'status-healthy' : 'status-warning';
+            }
+            
+            // Update last update time
+            const lastUpdateElement = document.getElementById('last-update');
+            if (lastUpdateElement) {
+                lastUpdateElement.textContent = new Date().toLocaleTimeString();
+            }
+        }
+        
+        // Auto-refresh every 30 seconds
+        setInterval(refreshDashboard, 30000);
+        
+        // Agent Evaluation Component (above activity feed)
+        function startAgentEvaluation() {
+            const toolSelect = document.getElementById('evaluation-tool-select');
+            const statusDiv = document.getElementById('evaluation-trigger-status');
+            const messageSpan = document.getElementById('evaluation-trigger-message');
+            
+            const selectedTool = toolSelect.value;
+            if (!selectedTool) {
+                showError('Please select a tool to evaluate');
+                return;
+            }
+            
+            const toolName = toolSelect.options[toolSelect.selectedIndex].text;
+            
+            statusDiv.style.display = 'block';
+            messageSpan.textContent = `Starting ${toolName}...`;
+            
+            // Collect parameters from dynamic form
+            const toolArgs = collectToolParameters(selectedTool);
+            if (toolArgs === null) {
+                statusDiv.style.display = 'none';
+                return; // Error already shown in collectToolParameters
+            }
+            
+            // Call the MCP tool via proper JSON-RPC 2.0 protocol
+            fetch('/v1', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    "jsonrpc": "2.0",
+                    "method": "tools/call",
+                    "params": {
+                        "name": selectedTool,
+                        "arguments": toolArgs
+                    },
+                    "id": Date.now() // Use timestamp as unique ID
+                })
+            }).then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            }).then(result => {
+                // Handle JSON-RPC response
+                if (result.error) {
+                    throw new Error(result.error.message || 'MCP tool execution failed');
+                }
+                
+                messageSpan.innerHTML = `<i class="fas fa-check"></i> ${toolName} completed successfully`;
+                // Hide after 5 seconds
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 5000);
+                
+                // Show success message
+                showSuccess(`Agent evaluation completed: ${toolName}`);
+            }).catch(error => {
+                console.error('Agent evaluation error:', error);
+                messageSpan.innerHTML = `<i class="fas fa-times"></i> Evaluation failed: ${error.message}`;
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 5000);
+                showError('Agent evaluation failed: ' + error.message);
+            });
+        }
+
+        // Model Evaluation Component
+        function startModelEvaluation() {
+            const statusDiv = document.getElementById('evaluation-status');
+            const messageSpan = document.getElementById('evaluation-message');
+            const progressBar = document.getElementById('evaluation-progress');
+            
+            statusDiv.style.display = 'block';
+            messageSpan.textContent = 'Selecting 5 random test cases...';
+            progressBar.style.width = '20%';
+            
+            fetch('/api/admin/model/evaluate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ testCaseCount: 5, randomSelection: true })
+            }).then(response => {
+                if (response.ok) {
+                    messageSpan.textContent = 'Running evaluation tests...';
+                    progressBar.style.width = '50%';
+                    
+                    // Poll for results
+                    setTimeout(() => pollEvaluationResults(), 2000);
+                } else {
+                    showError('Failed to start model evaluation');
+                    statusDiv.style.display = 'none';
+                }
+            }).catch(error => {
+                console.error('Evaluation error:', error);
+                showError('Error starting evaluation: ' + error.message);
+                statusDiv.style.display = 'none';
+            });
+        }
+        
+        function pollEvaluationResults() {
+            const messageSpan = document.getElementById('evaluation-message');
+            const progressBar = document.getElementById('evaluation-progress');
+            const statusDiv = document.getElementById('evaluation-status');
+            
+            fetch('/api/admin/model/evaluate/results')
+                .then(response => response.json())
+                .then(results => {
+                    progressBar.style.width = '100%';
+                    messageSpan.innerHTML = `<i class="fas fa-check"></i> Evaluation complete: ${results.successRate}% success rate`;
+                    
+                    // Hide after 5 seconds
+                    setTimeout(() => {
+                        statusDiv.style.display = 'none';
+                        refreshAllStatistics(); // Refresh dashboard with new data
+                    }, 5000);
+                })
+                .catch(error => {
+                    console.error('Polling error:', error);
+                    messageSpan.textContent = 'Evaluation in progress...';
+                    // Continue polling
+                    setTimeout(() => pollEvaluationResults(), 2000);
+                });
+        }
+        
+        // Browser tool event handler for live session viewer
+        function handleBrowserToolEvent(eventType, data) {
+            const browserViewer = document.getElementById('browser-session-viewer');
+            const browserActions = document.getElementById('browser-actions');
+            
+            // Show browser session viewer when browser tools are active
+            if (eventType === 'started' && data.task && isBrowserTool(data.task)) {
+                browserViewer.style.display = 'block';
+                browserActions.innerHTML = '<div class="text-info"><i class="fas fa-play"></i> Browser session started...</div>';
+            }
+            
+            // Update with progress messages for browser tools
+            if (eventType === 'progress' && data.task && isBrowserTool(data.task)) {
+                browserViewer.style.display = 'block';
+                const progressMessage = data.task.progressMessage || 'Browser action in progress...';
+                const timestamp = new Date().toLocaleTimeString();
+                
+                browserActions.innerHTML = `
+                    <div class="text-primary">
+                        <i class="fas fa-spinner fa-spin"></i> ${progressMessage}
+                        <small class="text-muted">(${timestamp})</small>
+                    </div>
+                `;
+            }
+            
+            // Show screenshot captured events
+            if (eventType === 'screenshot' && data.task && isBrowserTool(data.task)) {
+                browserViewer.style.display = 'block';
+                const timestamp = new Date().toLocaleTimeString();
+                
+                browserActions.innerHTML = `
+                    <div class="text-success">
+                        <i class="fas fa-camera"></i> Screenshot captured
+                        <small class="text-muted">(${timestamp})</small>
+                    </div>
+                `;
+            }
+            
+            // Hide browser session viewer when tool completes
+            if (eventType === 'completed' && data.task && isBrowserTool(data.task)) {
+                const timestamp = new Date().toLocaleTimeString();
+                
+                browserActions.innerHTML = `
+                    <div class="text-success">
+                        <i class="fas fa-check"></i> Browser session completed
+                        <small class="text-muted">(${timestamp})</small>
+                    </div>
+                `;
+                
+                // Hide after 5 seconds
+                setTimeout(() => {
+                    browserViewer.style.display = 'none';
+                    browserActions.innerHTML = '<div class="text-muted">No active browser sessions</div>';
+                }, 5000);
+            }
+        }
+        
+        // Helper function to identify browser tools
+        function isBrowserTool(task) {
+            if (!task || !task.originalQuery) return false;
+            
+            const query = task.originalQuery.toLowerCase();
+            return query.includes('linkedscreenshot') || 
+                   query.includes('browseweband') || 
+                   query.includes('playwright') ||
+                   query.includes('web browsing');
+        }
+
+        // MCP Tool Discovery
+        function loadAvailableTools() {
+            fetch('/v1', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    "jsonrpc": "2.0",
+                    "method": "tools/list",
+                    "id": "tool-discovery-" + Date.now()
+                })
+            }).then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            }).then(result => {
+                if (result.error) {
+                    console.error('Tool discovery error:', result.error);
+                    showError('Failed to discover available tools');
+                    return;
+                }
+                
+                availableTools = result.result.tools || [];
+                populateToolDropdown();
+                
+            }).catch(error => {
+                console.error('Tool discovery failed:', error);
+                showError('Failed to load available tools');
+                // Fall back to hard-coded tools
+                availableTools = [
+                    {
+                        name: 'linkedScreenShot',
+                        description: 'Search LinkedIn for a person and capture screenshot',
+                        inputSchema: {
+                            properties: {
+                                personName: { type: 'string', description: 'Name of the person to search for' }
+                            }
+                        }
+                    },
+                    {
+                        name: 'browseWebAndReturnText',
+                        description: 'Browse web and return text content',
+                        inputSchema: {
+                            properties: {
+                                webBrowsingSteps: { type: 'string', description: 'Natural language web browsing steps' }
+                            }
+                        }
+                    },
+                    {
+                        name: 'browseWebAndReturnImage',
+                        description: 'Browse web and return screenshot',
+                        inputSchema: {
+                            properties: {
+                                webBrowsingSteps: { type: 'string', description: 'Natural language web browsing steps' }
+                            }
+                        }
+                    }
+                ];
+                populateToolDropdown();
+            });
+        }
+
+        function populateToolDropdown() {
+            const toolSelect = document.getElementById('evaluation-tool-select');
+            if (!toolSelect) {
+                console.warn('Tool select element not found');
+                return;
+            }
+            
+            // Clear existing options
+            toolSelect.innerHTML = '';
+            
+            // Add placeholder option
+            const placeholderOption = document.createElement('option');
+            placeholderOption.value = '';
+            placeholderOption.textContent = 'Select a tool to test...';
+            toolSelect.appendChild(placeholderOption);
+            
+            // Add all discovered tools
+            availableTools.forEach(tool => {
+                const option = document.createElement('option');
+                option.value = tool.name;
+                option.textContent = tool.description || tool.name;
+                toolSelect.appendChild(option);
+            });
+            
+            
+            // Update parameters for first tool if available
+            if (availableTools.length > 0) {
+                updateToolParameters();
+            }
+        }
+
+        function updateToolParameters() {
+            const toolSelect = document.getElementById('evaluation-tool-select');
+            const parametersDiv = document.getElementById('tool-parameters');
+            
+            if (!toolSelect || !parametersDiv) {
+                return;
+            }
+            
+            const selectedToolName = toolSelect.value;
+            if (!selectedToolName) {
+                parametersDiv.innerHTML = '<div class="text-muted small">Select a tool to see its parameters</div>';
+                return;
+            }
+            
+            const selectedTool = availableTools.find(tool => tool.name === selectedToolName);
+            if (!selectedTool) {
+                parametersDiv.innerHTML = '<div class="text-muted small">Tool not found</div>';
+                return;
+            }
+            
+            generateParameterInputs(selectedTool, parametersDiv);
+        }
+
+        function generateParameterInputs(tool, container) {
+            const inputSchema = tool.inputSchema;
+            const properties = inputSchema?.properties || {};
+            
+            let html = '';
+            
+            if (Object.keys(properties).length === 0) {
+                html = '<div class="text-muted small">This tool has no parameters</div>';
+            } else {
+                Object.entries(properties).forEach(([paramName, paramSchema]) => {
+                    const paramType = paramSchema.type || 'string';
+                    const paramDescription = paramSchema.description || paramName;
+                    const isRequired = inputSchema.required?.includes(paramName) || false;
+                    
+                    // Generate default values based on tool and parameter
+                    let defaultValue = getDefaultParameterValue(tool.name, paramName);
+                    
+                    html += `
+                        <div class="mb-2">
+                            <label for="param-${paramName}" class="form-label small">
+                                ${paramDescription}
+                                ${isRequired ? '<span class="text-danger">*</span>' : ''}
+                            </label>
+                    `;
+                    
+                    if (paramType === 'string' && paramDescription.toLowerCase().includes('steps')) {
+                        // Multi-line text for step descriptions
+                        html += `
+                            <textarea id="param-${paramName}" class="form-control form-control-sm" 
+                                      rows="2" placeholder="${paramDescription}">${defaultValue}</textarea>
+                        `;
+                    } else {
+                        // Single line text input
+                        html += `
+                            <input type="text" id="param-${paramName}" class="form-control form-control-sm" 
+                                   placeholder="${paramDescription}" value="${defaultValue}">
+                        `;
+                    }
+                    
+                    html += '</div>';
+                });
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function getDefaultParameterValue(toolName, paramName) {
+            // Provide smart defaults based on tool and parameter name
+            const defaults = {
+                'linkedScreenShot': {
+                    'personName': 'Elon Musk'
+                },
+                'browseWebAndReturnText': {
+                    'webBrowsingSteps': 'Navigate to https://www.example.com and get the page title'
+                },
+                'browseWebAndReturnImage': {
+                    'webBrowsingSteps': 'Navigate to https://www.example.com and take a screenshot'
+                },
+                'generateMeme': {
+                    'topText': 'When the code',
+                    'bottomText': 'Finally works'
+                },
+                'generateMoodMeme': {
+                    'mood': 'excited'
+                },
+                'searchLinkedInProfile': {
+                    'personName': 'Elon Musk'
+                }
+            };
+            
+            return defaults[toolName]?.[paramName] || '';
+        }
+
+        function collectToolParameters(toolName) {
+            const selectedTool = availableTools.find(tool => tool.name === toolName);
+            if (!selectedTool) {
+                showError('Selected tool not found');
+                return null;
+            }
+            
+            const inputSchema = selectedTool.inputSchema;
+            const properties = inputSchema?.properties || {};
+            const required = inputSchema?.required || [];
+            const args = {};
+            
+            for (const [paramName, paramSchema] of Object.entries(properties)) {
+                const inputElement = document.getElementById(`param-${paramName}`);
+                if (!inputElement) {
+                    if (required.includes(paramName)) {
+                        showError(`Required parameter '${paramName}' not found`);
+                        return null;
+                    }
+                    continue;
+                }
+                
+                const value = inputElement.value.trim();
+                
+                // Validate required parameters
+                if (required.includes(paramName) && !value) {
+                    showError(`Parameter '${paramName}' is required`);
+                    return null;
+                }
+                
+                // Add to arguments if value provided
+                if (value) {
+                    args[paramName] = value;
+                }
+            }
+            
+            return args;
+        }
+
+        // Initial load
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshDashboard();
+        });
+    </script>
+</body>
+</html>

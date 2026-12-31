@@ -1,0 +1,72 @@
+##Gemini related settings (DISABLED by default - use OpenRouter instead)
+#gemini.modelName=gemini-2.0-flash-001
+#gemini.location=us-central1
+#gemini.projectId=your-google-cloud-project-id
+#gemini.vision.modelName=gemini-1.0-pro-vision
+
+##Anthropic related settings
+anthropic.modelName=claude-3-haiku-20240307
+anthropic.logRequests=true
+anthropic.logResponse=true
+#SECURITY: Set CLAUDE_API_KEY in .env file (docker reads it automatically)
+claudeKey=
+
+##Mistral related settings
+mistral.modelName=mistral-large-latest
+mistral.baseURL=https://api.mistral.ai/v1
+#SECURITY: Set MISTRAL_API_KEY in .env file (docker reads it automatically)
+mistralKey=
+
+##OpenRouter related settings (RECOMMENDED - supports many models with one API key)
+openrouter.modelName=deepseek/deepseek-r1-0528:free
+openrouter.baseURL=https://openrouter.ai/api/v1
+#set it here or use -DopenrouterKey parameter
+openrouterKey=
+openrouter.fallback.modelName=openai/gpt-4o-mini
+
+##Open AI configuration (configured to use OpenRouter by default)
+#SECURITY: Set OPENROUTER_API_KEY in .env file (docker reads it automatically)
+openAiKey=
+##Open AI Base URL - points to OpenRouter for compatibility
+openAiBaseURL=https://openrouter.ai/api/v1
+openAiModelName=deepseek/deepseek-r1-0528:free
+
+##Serper Key for google search or hallucination detection
+serperKey=
+
+##Main provider configuration - use 'openrouter' for best compatibility
+agent.provider=openrouter
+
+##Task-specific provider configuration (for specific operations)
+task.processor.provider=openrouter
+task.processor.modelName=deepseek/deepseek-r1-0528:free
+
+##Cost optimization settings
+startup.provider=openrouter
+web.automation.provider=openrouter
+general.processing.provider=openrouter
+tool.annotation.provider=openrouter
+
+##Caching configuration for cost optimization
+cache.enabled=true
+cache.ttl.seconds=3600
+cache.max.entries=1000
+cache.response.enabled=true
+cache.web.automation.enabled=true
+
+##Provider-specific caching
+openrouter.cache.enabled=true
+openrouter.cache.ttl.seconds=86400
+mistral.cache.enabled=true
+mistral.cache.ttl.seconds=7200
+
+##Rate limiting for free tier protection
+openrouter.rate.limit.rpm=20
+openrouter.rate.limit.tpm=1000
+openrouter.circuit.breaker.enabled=true
+
+##Debug and monitoring
+debug.provider.usage=true
+log.api.calls=true
+log.cache.hits=true
+log.provider.switching=true
